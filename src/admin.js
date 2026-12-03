@@ -17,7 +17,7 @@ import { rembourser } from './achats.js';
 import { enTransaction } from './db.js';
 import { journaliser, verifierJournal } from './journal.js';
 import { ErreurMetier, verifierRegistre } from './registre.js';
-import { apparierSms, confirmerSms, listerSms, rejeterSms } from './relais.js';
+import { apparierSms, appairerRelais, confirmerSms, listerRelais, listerSms, rejeterSms, revoquerRelais } from './relais.js';
 
 const CLE = /^[a-z0-9_]{2,48}$/;
 const GENRES = ['cadre', 'style_nom', 'badge', 'theme', 'stickers', 'pack', 'pro', 'premium', 'collection'];
@@ -250,6 +250,14 @@ export async function routeAdmin(pool, { methode, p, url, corps: b }) {
   }
 
   // ── Activités suspectes et intégrité ──
+  // ── Téléphones relais ──
+  if (methode === 'GET' && p === '/admin/v1/relais') return { statut: 200, corps: { relais: await listerRelais(pool) } };
+  if (methode === 'POST' && p === '/admin/v1/relais') {
+    return { statut: 200, corps: await appairerRelais(pool, { adresse: `${url.protocol}//${url.host}`, nom: b.nom }) };
+  }
+  if (methode === 'POST' && (m = p.match(/^\/admin\/v1\/relais\/(rl_[0-9a-f]+)\/revoquer$/))) {
+    return { statut: 200, corps: await revoquerRelais(pool, m[1]) };
+  }
   // ── Relais SMS : ce qui n'a pas pu être crédité seul ──
   if (methode === 'GET' && p === '/admin/v1/sms') {
     return { statut: 200, corps: { sms: await listerSms(pool, { etat: url.searchParams.get('etat') || 'a_revoir', limite: url.searchParams.get('limite') }) } };

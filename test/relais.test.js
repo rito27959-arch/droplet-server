@@ -18,6 +18,7 @@ import { lireSms } from '../src/sms.js';
 import { appareil, baseNeuve, demarrer } from './outils.js';
 
 const CLE = 'cle-relais-de-test-0123456789abcdef';
+const ADMIN = { Authorization: 'Bearer jeton-admin-de-test-0123456789abcdefghijkl', 'Content-Type': 'application/json' };
 const RECEPTION = '670000001';
 let pool;
 let env;
@@ -29,9 +30,9 @@ before(async () => {
     pool,
     config: {
       relais: {
-        cle: CLE, exigerSolde: true, expirationHeures: 24,
-        mtn: { numero: RECEPTION, expediteurs: ['mobilemoney'], ussd: '*126#' },
-        orange: { numero: '', expediteurs: [], ussd: '' },
+        cle: CLE, expirationHeures: 24,
+        mtn: { numero: RECEPTION, expediteurs: ['mobilemoney'], modeleUssd: '*126*1*1*{numero}*{montant}#', titulaire: 'Titulaire Test' },
+        orange: { numero: '', expediteurs: [], modeleUssd: '' },
       },
     },
     fournisseurs: (config) => creerFournisseurs(config),
@@ -42,12 +43,12 @@ after(async () => {
   await pool.end();
 });
 
-async function relayer(corps, { expediteur = 'MobileMoney', recuLe = Date.now(), cle = CLE, ts = Math.floor(Date.now() / 1000), nonce } = {}) {
+async function relayer(corps, { expediteur = 'MobileMoney', recuLe = Date.now(), cle = CLE, ts = Math.floor(Date.now() / 1000), nonce, id = null } = {}) {
   const texte = JSON.stringify({ expediteur, corps, recuLe, appareil: 'relais-test' });
   const n = nonce ?? randomBytes(16).toString('base64url');
   const rep = await fetch(`${env.base}/relais/v1/sms`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Relais-Ts': String(ts), 'X-Relais-Nonce': n, 'X-Relais-Sig': signerRelais(cle, ts, n, texte) },
+    headers: { 'Content-Type': 'application/json', 'X-Relais-Ts': String(ts), 'X-Relais-Nonce': n, 'X-Relais-Sig': signerRelais(cle, ts, n, texte), ...(id ? { 'X-Relais-Id': id } : {}) },
     body: texte,
   });
   return { statut: rep.status, corps: await rep.json() };
@@ -116,21 +117,20 @@ describe('relais SMS : sécurité', () => {
 });
 
 describe('relais SMS : crédit automatique', () => {
-  test('le tout premier solde part à revoir (point de départ du contrôle)', async () => {
+  test('un paiement qu’aucune recharge ni aucun numéro connu n’explique attend', async () => {
     const r = await relayer(smsCredit(100, { numero: '655000000' }));
     assert.equal(r.corps.etat, 'a_revoir');
-    assert.equal(r.corps.motif, 'premier_solde');
+    assert.equal(r.corps.motif, 'aucune_recharge');
     // L'administration confirme : ce solde devient la référence.
-    const c = await fetch(`${env.base}/admin/v1/sms/${r.corps.id}/confirmer`, {
-      method: 'POST', headers: { Authorization: 'Bearer jeton-admin-de-test-0123456789abcdefghijkl' },
-    });
+    const c = await fetch(`${env.base}/admin/v1/sms/${r.corps.id}/confirmer`, { method: 'POST', headers: ADMIN });
     assert.equal(c.status, 200);
   });
 
   test('paiement du bon montant depuis le numéro déclaré : DC crédités', async () => {
     const a = await compte();
     const rc = await recharge(a);
-    assert.equal(rc.instructions.numero, RECEPTION);
+    assert.equal(rc.instructions.ussd, `*126*1*1*${RECEPTION}*500#`);
+    assert.equal(rc.instructions.titulaire, 'Titulaire Test');
     assert.equal(rc.instructions.montant, '500');
     assert.equal(rc.etat, 'en_attente');
     const r = await relayer(smsCredit(500));
@@ -160,14 +160,23 @@ describe('relais SMS : crédit automatique', () => {
     assert.equal(r.corps.motif, 'transaction_deja_vue');
   });
 
-  test('un solde incohérent (faux SMS bien imité) ne crédite rien', async () => {
+  test('solde incohérent : crédité mais marqué ; au troisième en 7 jours, plus de crédit automatique', async () => {
     const a = await compte();
-    await recharge(a, 'premium', '677001102');
-    const r = await relayer(smsCredit(1000, { numero: '677001102', soldeFaux: 999_999n }));
-    solde -= 1000n;
-    assert.equal(r.corps.etat, 'a_revoir');
-    assert.equal(r.corps.motif, 'solde_incoherent');
-    assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '0');
+    for (let k = 0; k < 3; k++) {
+      await recharge(a, 'premium', '677001102');
+      const r = await relayer(smsCredit(1000, { numero: '677001102', soldeFaux: 900_000n + BigInt(k) }));
+      solde -= 1000n; // le solde « réel » n'a pas bougé
+      if (k < 2) {
+        assert.equal(r.corps.etat, 'apparie', JSON.stringify(r.corps));
+        assert.equal(r.corps.motif, 'solde_incoherent');
+      } else {
+        assert.equal(r.corps.etat, 'a_revoir');
+        assert.equal(r.corps.motif, 'suspects_repetes');
+      }
+    }
+    assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '2000');
+    // On ferme la recharge restée ouverte pour ne pas gêner la suite.
+    await pool.query("update recharges set etat = 'echouee' where compte = $1 and etat = 'en_attente'", [a.compte]);
   });
 
   test('deux recharges du même palier : montants à payer distincts', async () => {
@@ -184,17 +193,43 @@ describe('relais SMS : crédit automatique', () => {
     assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '0');
   });
 
-  test('payé depuis un autre numéro : à revoir, puis rattaché par l’administration', async () => {
+  test('payé depuis son autre puce : crédité quand même (montant exact)', async () => {
     const a = await compte();
-    const rc = await recharge(a, 'standard', '677001105');
+    await recharge(a, 'standard', '677001105');
     const r = await relayer(smsCredit(500, { numero: '690909090' }));
-    assert.equal(r.corps.motif, 'numero_different');
-    const jeton = 'jeton-admin-de-test-0123456789abcdefghijkl';
-    const ap = await fetch(`${env.base}/admin/v1/sms/${r.corps.id}/apparier`, {
-      method: 'POST', headers: { Authorization: `Bearer ${jeton}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ recharge: rc.id }),
-    }).then((x) => x.json());
-    assert.equal(ap.etat, 'reussie');
+    assert.equal(r.corps.etat, 'apparie');
+    assert.equal(r.corps.motif, 'autre_numero');
     assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '500');
+  });
+
+  test('payé après la clôture de la recharge : rouverte et créditée', async () => {
+    const a = await compte();
+    const rc = await recharge(a, 'starter', '677001107');
+    await pool.query("update recharges set cree_le = now() - interval '25 hours' where id = $1", [rc.id]);
+    await expirerRechargesSms(pool, env.config);
+    const r = await relayer(smsCredit(Number(rc.instructions.montant), { numero: '677001107' }));
+    assert.equal(r.corps.motif, 'paiement_tardif');
+    assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '100');
+  });
+
+  test('paiement libre d’un numéro connu d’un seul compte : autant de DC que de francs', async () => {
+    const a = await compte();
+    const rc = await recharge(a, 'starter', '677001108');
+    assert.equal((await relayer(smsCredit(Number(rc.instructions.montant), { numero: '677001108' }))).corps.etat, 'apparie');
+    const r = await relayer(smsCredit(750, { numero: '677001108' }));
+    assert.equal(r.corps.motif, 'paiement_libre');
+    assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '850');
+  });
+
+  test('appairage d’un téléphone relais, puis révocation', async () => {
+    const ap = await fetch(`${env.base}/admin/v1/relais`, { method: 'POST', headers: ADMIN, body: JSON.stringify({ nom: 'Pixel relais' }) }).then((x) => x.json());
+    const code = JSON.parse(Buffer.from(ap.code, 'base64url').toString());
+    assert.equal(code.i, ap.id);
+    const ok = await relayer('Bonjour', { expediteur: 'Inconnu', cle: code.k, id: code.i });
+    assert.equal(ok.statut, 200);
+    await fetch(`${env.base}/admin/v1/relais/${ap.id}/revoquer`, { method: 'POST', headers: ADMIN });
+    const ko = await relayer('Bonjour', { expediteur: 'Inconnu', cle: code.k, id: code.i });
+    assert.equal(ko.corps.erreur, 'relais_inconnu');
   });
 
   test('une recharge sans paiement est close après le délai, le montant est libéré', async () => {

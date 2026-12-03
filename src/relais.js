@@ -13,16 +13,19 @@
 //      personne d'autre que le téléphone relais ne peut déposer un SMS.
 //   2. L'expéditeur doit être un nom officiel de l'opérateur. Les escrocs
 //      envoient leurs faux « vous avez reçu » depuis des numéros ordinaires.
-//   3. Le nouveau solde cité doit être exactement le solde précédent + le
-//      montant : un faux SMS ne connaît pas le solde réel du compte.
-//   4. L'identifiant de transaction ne sert qu'une fois.
-//   5. Le montant doit correspondre à UNE recharge ouverte, et le numéro du
-//      payeur, s'il est cité, à celui déclaré par le client.
-// Au moindre doute, rien n'est crédité : le SMS part « à revoir » et la
-// page d'administration permet de trancher.
+//   3. L'identifiant de transaction ne sert qu'une fois.
+//   4. Le montant doit correspondre à une recharge : le montant exact réservé
+//      pour elle (et le numéro du payeur, s'il est cité).
+//   5. Le nouveau solde cité doit suivre le précédent. Un écart ne bloque pas
+//      (un SMS manqué en produit aussi), mais il est noté, et un compte qui
+//      cumule deux écarts en 7 jours n'est plus crédité automatiquement.
+// Rien de tout cela n'attend un humain. Seuls restent « à revoir » les SMS
+// illisibles et les paiements qu'aucune recharge ni aucun numéro connu
+// n'explique. Et les DC ne se retirent pas en argent : un fraudeur ne
+// pourrait obtenir que des articles, jamais de l'argent.
 // ============================================================================
 
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 
 import { enTransaction } from './db.js';
 import { masquer } from './fournisseurs/telephone.js';
@@ -42,7 +45,15 @@ export function signerRelais(cle, ts, nonce, corps) {
   return createHmac('sha256', cle).update(texteRelais(ts, nonce, corps)).digest('base64url');
 }
 
-async function verifierSignature(c, cle, entetes, corps) {
+async function verifierSignature(c, cleEnv, entetes, corps) {
+  // La clé du téléphone appairé (X-Relais-Id), ou à défaut RELAIS_CLE.
+  const id = String(entetes['x-relais-id'] ?? '');
+  let cle = cleEnv;
+  if (id) {
+    const a = (await c.query('select cle from relais_appareils where id = $1 and revoque_le is null', [id])).rows[0];
+    if (!a) throw new ErreurMetier('relais_inconnu', 401);
+    cle = a.cle;
+  }
   if (!cle) throw new ErreurMetier('relais_non_configure', 503);
   const ts = String(entetes['x-relais-ts'] ?? '');
   const nonce = String(entetes['x-relais-nonce'] ?? '');
@@ -54,6 +65,40 @@ async function verifierSignature(c, cle, entetes, corps) {
   if (attendue.length !== recue.length || !timingSafeEqual(attendue, recue)) throw new ErreurMetier('signature_relais_invalide', 401);
   const n = await c.query('insert into nonces (nonce) values ($1) on conflict do nothing', [`relais:${nonce}`]);
   if (!n.rowCount) throw new ErreurMetier('nonce_rejoue', 401);
+  if (id) await c.query('update relais_appareils set vu_le = now() where id = $1', [id]);
+}
+
+/**
+ * Appaire un téléphone relais : rend un code à coller dans l'app relais, qui
+ * contient l'adresse du serveur, l'identifiant et la clé. Montré une seule fois.
+ */
+export async function appairerRelais(pool, { adresse, nom = 'relais' }) {
+  const id = `rl_${randomBytes(6).toString('hex')}`;
+  const cle = randomBytes(32).toString('base64url');
+  await enTransaction(pool, async (c) => {
+    await c.query('insert into relais_appareils (id, cle, nom) values ($1, $2, $3)', [id, cle, String(nom).slice(0, 40)]);
+    await journaliser(c, 'admin', 'relais.appaire', { id, nom });
+  });
+  const code = Buffer.from(JSON.stringify({ v: 1, u: adresse, i: id, k: cle })).toString('base64url');
+  return { id, code };
+}
+
+export async function listerRelais(pool) {
+  const r = await pool.query(
+    `select id, nom, cree_le, vu_le, revoque_le,
+            (select max(recu_serveur_le) from sms_recus) as dernier_sms
+       from relais_appareils order by cree_le desc`,
+  );
+  return r.rows;
+}
+
+export async function revoquerRelais(pool, id) {
+  return enTransaction(pool, async (c) => {
+    const u = await c.query('update relais_appareils set revoque_le = now() where id = $1 and revoque_le is null returning id', [id]);
+    if (!u.rowCount) throw new ErreurMetier('relais_inconnu', 404);
+    await journaliser(c, 'admin', 'relais.revoque', { id });
+    return { ok: true };
+  });
 }
 
 function operateurDe(expediteur, relais) {
@@ -105,23 +150,20 @@ export async function recevoirSms(pool, config, fournisseurs, { entetes, corps }
       }
     }
 
-    // Le solde : il doit suivre exactement le précédent.
-    if (etat !== 'rejete' && lu.soldeApres !== null && lu.montant !== null && lu.sens !== 'autre') {
+    // Le solde : il doit suivre exactement le précédent. C'est un SIGNAL, pas
+    // un verrou : un SMS manqué pendant une coupure du relais rend aussi le
+    // solde « incohérent ». Un crédit incohérent passe, mais il est marqué, et
+    // un compte qui en accumule n'est plus crédité seul (voir plus bas).
+    let suspect = false;
+    if (etat !== 'rejete' && lu.soldeApres !== null && lu.montant !== null && lu.sens === 'credit') {
       const prec = await c.query(
-        // Seuls les SMS déjà reconnus servent de référence : un SMS « à
-        // revoir » ou rejeté ne doit pas pouvoir déplacer le solde attendu.
+        // Seuls les SMS déjà reconnus servent de référence : un SMS rejeté ne
+        // doit pas pouvoir déplacer le solde attendu.
         `select solde_apres from sms_recus where operateur = $1 and solde_apres is not null and recu_le <= $2
             and etat in ('apparie', 'ignore') order by recu_le desc, id desc limit 1`,
         [operateur, recuLe],
       );
-      if (prec.rowCount && lu.sens === 'credit') {
-        const attendu = prec.rows[0].solde_apres + lu.montant;
-        if (attendu !== lu.soldeApres) { motif = 'solde_incoherent'; }
-      } else if (!prec.rowCount && lu.sens === 'credit') {
-        motif = 'premier_solde';
-      }
-    } else if (etat !== 'rejete' && lu.sens === 'credit' && config.relais.exigerSolde && lu.soldeApres === null) {
-      motif = 'solde_absent';
+      if (prec.rowCount && prec.rows[0].solde_apres + lu.montant !== lu.soldeApres) suspect = true;
     }
 
     if (etat === 'rejete') {
@@ -130,28 +172,17 @@ export async function recevoirSms(pool, config, fournisseurs, { entetes, corps }
       etat = 'ignore'; motif = lu.sens === 'debit' ? 'sortie' : 'pas_un_paiement';
     } else if (lu.montant === null) {
       motif = 'montant_illisible';
-    } else if (motif && config.relais.exigerSolde) {
-      // solde incohérent, absent ou premier : un humain confirme
     } else {
-      const cands = await c.query(
-        `select * from recharges where fournisseur = $1 and etat in ('en_attente', 'a_verifier')
-          and montant_a_payer = $2 and cree_le <= $3::timestamptz + interval '2 minutes'
-          order by cree_le for update`,
-        [`sms_${operateur}`, lu.montant.toString(), recuLe],
-      );
-      let choix = cands.rows;
-      if (lu.numero) {
-        const e = empreinteNumero(lu.numero);
-        const memeNumero = choix.filter((r) => r.telephone_empreinte === e);
-        if (!memeNumero.length && choix.length) motif = 'numero_different';
-        choix = memeNumero;
-      }
-      if (choix.length === 1) {
-        const cr = await crediterRecharge(c, choix[0], { sms: true, idTransaction: lu.idTransaction });
+      const choix = await choisirRecharge(c, operateur, lu, recuLe);
+      if (choix.recharge && suspect && await tropDeSuspects(c, choix.recharge.compte)) {
+        motif = 'suspects_repetes';
+      } else if (choix.recharge) {
+        const cr = await crediterRecharge(c, choix.recharge, { sms: true, idTransaction: lu.idTransaction, controle: suspect ? 'solde_incoherent' : 'ok', rapprochement: choix.comment });
         recharge = cr.recharge;
-        etat = 'apparie'; motif = null;
-      } else if (!motif) {
-        motif = choix.length ? 'plusieurs_recharges' : 'aucune_recharge';
+        etat = 'apparie';
+        motif = suspect ? 'solde_incoherent' : choix.comment === 'montant_et_numero' || choix.comment === 'montant' ? null : choix.comment;
+      } else {
+        motif = 'aucune_recharge';
       }
     }
 
@@ -166,6 +197,63 @@ export async function recevoirSms(pool, config, fournisseurs, { entetes, corps }
     await journaliser(c, 'relais', `sms.${etat}`, { sms: Number(ins.rows[0].id), operateur, motif, recharge: recharge?.id ?? null });
     return { etat, motif, id: Number(ins.rows[0].id), recharge: recharge ? exposerRecharge(recharge) : null };
   });
+}
+
+/**
+ * À quelle recharge appartient ce paiement ? Dans l'ordre :
+ *   1. une seule recharge ouverte du montant exact (et du numéro, s'il est cité) ;
+ *   2. le montant exact seul : le client a payé depuis son autre puce ;
+ *   3. une recharge du même numéro close faute de paiement depuis moins de 48 h
+ *      (le client a payé en retard) : elle est rouverte et créditée ;
+ *   4. un paiement libre d'un numéro qui n'a servi qu'à UN compte : ce compte
+ *      reçoit autant de DC que de francs (1 DC = 1 F, comme tous les packs).
+ */
+async function choisirRecharge(c, operateur, lu, recuLe) {
+  const fournisseur = `sms_${operateur}`;
+  const ouvertes = (await c.query(
+    `select * from recharges where fournisseur = $1 and etat in ('en_attente', 'a_verifier')
+      and montant_a_payer = $2 and cree_le <= $3::timestamptz + interval '2 minutes'
+      order by cree_le for update`,
+    [fournisseur, lu.montant.toString(), recuLe],
+  )).rows;
+  const e = lu.numero ? empreinteNumero(lu.numero) : null;
+  if (e) {
+    const meme = ouvertes.filter((r) => r.telephone_empreinte === e);
+    if (meme.length) return { recharge: meme[0], comment: 'montant_et_numero' };
+  }
+  if (ouvertes.length) return { recharge: ouvertes[0], comment: e ? 'autre_numero' : 'montant' };
+  if (!e) return { recharge: null };
+
+  const tardive = (await c.query(
+    `select * from recharges where fournisseur = $1 and etat = 'echouee' and telephone_empreinte = $2
+       and montant_a_payer = $3 and cree_le > $4::timestamptz - interval '48 hours' order by cree_le desc limit 1 for update`,
+    [fournisseur, e, lu.montant.toString(), recuLe],
+  )).rows[0];
+  if (tardive) return { recharge: tardive, comment: 'paiement_tardif' };
+
+  const comptes = (await c.query(
+    `select distinct compte from recharges where telephone_empreinte = $1 and cree_le > now() - interval '90 days'`,
+    [e],
+  )).rows;
+  if (comptes.length !== 1) return { recharge: null };
+  const id = randomUUID();
+  const libre = (await c.query(
+    `insert into recharges (id, compte, palier, montant_xaf, credits, fournisseur, devise, telephone_masque, telephone_empreinte,
+                            ref_fournisseur, etat, operateur, montant_a_payer, message)
+     values ($1::uuid, $2, 'libre', $3, $3, $4, 'XAF', $5, $6, $1::text, 'en_attente', $7, $3, 'paiement sans recharge préalable') returning *`,
+    [id, comptes[0].compte, lu.montant.toString(), fournisseur, masquer(lu.numero), e, operateur],
+  )).rows[0];
+  return { recharge: libre, comment: 'paiement_libre' };
+}
+
+/** Plus de deux crédits au solde incohérent en 7 jours : on ne crédite plus seul. */
+async function tropDeSuspects(c, compte) {
+  const r = await c.query(
+    `select count(*)::int as n from sms_recus s join recharges r on r.id = s.recharge
+      where r.compte = $1 and s.motif = 'solde_incoherent' and s.etat = 'apparie' and s.recu_le > now() - interval '7 days'`,
+    [compte],
+  );
+  return r.rows[0].n >= 2;
 }
 
 /** Clôt les recharges SMS restées sans paiement : le montant réservé est libéré. */

@@ -70,21 +70,22 @@ export function chargerConfig(surcharges = {}) {
     // d'expéditeur ne sont pas réglés, l'opérateur concerné reste inactif.
     relais: {
       cle: lire('RELAIS_CLE', ''),
-      // Le nouveau solde cité par chaque SMS doit suivre le précédent :
-      // c'est ce qui écarte un faux SMS. « non » seulement pour un essai.
-      exigerSolde: lire('RELAIS_EXIGER_SOLDE', 'oui') !== 'non',
       // Au-delà, une recharge sans paiement reçu est close (le montant
       // réservé est libéré). Un paiement plus tardif part « à revoir ».
       expirationHeures: Number(lire('RELAIS_EXPIRATION_HEURES', 24)),
       mtn: {
         numero: lire('RECEPTION_MTN', ''),
         expediteurs: lire('RELAIS_EXPEDITEURS_MTN', '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
-        ussd: '*126#',
+        // Vérifié à la main par le titulaire sur une puce MTN, le 3 décembre 2026.
+        modeleUssd: lire('USSD_MODELE_MTN', '*126*1*1*{numero}*{montant}#'),
+        titulaire: lire('RECEPTION_TITULAIRE_MTN', ''),
       },
       orange: {
         numero: lire('RECEPTION_ORANGE', ''),
         expediteurs: lire('RELAIS_EXPEDITEURS_ORANGE', '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
-        ussd: lire('USSD_ORANGE', ''),
+        // Vérifié à la main par le titulaire sur une puce Orange, le 3 décembre 2026.
+        modeleUssd: lire('USSD_MODELE_ORANGE', '#150*1*1*{numero}*{montant}#'),
+        titulaire: lire('RECEPTION_TITULAIRE_ORANGE', ''),
       },
     },
 

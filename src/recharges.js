@@ -62,7 +62,13 @@ export function exposerRecharge(r, fournisseurs = null) {
     message: r.message ?? null,
     creeLe: r.cree_le,
     instructions: f?.mode === 'sms' && ouverte
-      ? { mode: 'sms', numero: f.numeroReception, montant: (r.montant_a_payer ?? r.montant_xaf).toString(), operateur: f.operateur, ussd: f.ussd ?? null }
+      ? {
+        mode: 'ussd',
+        operateur: f.operateur,
+        montant: (r.montant_a_payer ?? r.montant_xaf).toString(),
+        titulaire: f.titulaire,
+        ussd: f.modeleUssd ? f.modeleUssd.replace('{numero}', f.numeroReception).replace('{montant}', (r.montant_a_payer ?? r.montant_xaf).toString()) : null,
+      }
       : null,
   };
 }

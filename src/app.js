@@ -106,7 +106,10 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
   }
 
   async function router(req, res) {
-    const url = new URL(req.url, 'http://local');
+    // L'adresse vue par le client (derrière le proxy de Railway) : sert au code
+    // d'appairage du relais. ADRESSE_PUBLIQUE, si elle est réglée, prime.
+    const hote = config.adressePublique || `${req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http'}://${req.headers.host || 'local'}`;
+    const url = new URL(req.url, hote);
     const p = url.pathname;
     const chemin = `${url.pathname}${url.search}`;
     const corps = req.method === 'GET' ? '' : await lireCorps(req);

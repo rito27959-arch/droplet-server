@@ -66,6 +66,7 @@
       <button data-v="paliers">Packs DC</button>
       <button data-v="recharges">Recharges</button>
       <button data-v="sms">SMS à revoir</button>
+      <button data-v="relais">Téléphone relais</button>
       <button data-v="transactions">Transactions</button>
       <button data-v="moderation">Modération</button>
       <button data-v="createurs">Créateurs</button>
@@ -171,12 +172,21 @@
     },
     async sms() {
       const { sms } = await api('GET', '/admin/v1/sms?etat=a_revoir');
-      const motifs = { premier_solde: 'Premier SMS : confirmez qu’il est authentique, son solde devient la référence.', solde_incoherent: 'Le nouveau solde ne suit pas le précédent : possible faux SMS.', solde_absent: 'Aucun solde lisible dans le SMS.', numero_different: 'Payé depuis un autre numéro que celui déclaré.', aucune_recharge: 'Aucune recharge ouverte de ce montant.', plusieurs_recharges: 'Plusieurs recharges possibles.', montant_illisible: 'Montant illisible.' };
+      const motifs = { suspects_repetes: 'Troisième solde incohérent en 7 jours pour ce compte : possible faux SMS.', aucune_recharge: 'Aucune recharge ni aucun numéro connu ne correspond.', montant_illisible: 'Montant illisible : le format du SMS doit être ajouté à src/sms.js.' };
       return `<h2>SMS à revoir</h2><p class="note">Rien de ce qui est ici n’a été crédité. Comparez avec l’historique Mobile Money du téléphone de réception avant de rattacher.</p>
         <div class="ilot"><table><tr><th>Reçu</th><th>SMS</th><th class="n">Montant</th><th>Pourquoi</th><th></th></tr>
         ${sms.map((x) => `<tr><td>${date(x.recu_le)}<br><span class="pastille">${esc(x.operateur)}</span></td><td class="mono">${esc(x.corps)}</td>
           <td class="n">${esc(x.montant ?? '—')}</td><td>${esc(motifs[x.motif] ?? x.motif ?? '')}</td>
           <td><button class="b" data-apparier="${x.id}">Rattacher…</button> <button class="b discret" data-confirmer="${x.id}">Authentique, sans recharge</button> <button class="b danger" data-rejeter-sms="${x.id}">Rejeter</button></td></tr>`).join('') || '<tr><td colspan="5" class="note">Rien à revoir.</td></tr>'}</table></div>`;
+    },
+    async relais() {
+      const { relais } = await api('GET', '/admin/v1/relais');
+      return `<h2>Téléphone relais</h2>
+        <p class="note">Ouvrez cette page SUR le téléphone relais, touchez « Appairer ce téléphone », puis collez le code dans l’app Droplet Relais. Le code n’est montré qu’une fois.</p>
+        <div class="ilot"><div class="ligne-form"><input id="r-nom" placeholder="Nom (ex. Relais maison)"><button class="b" id="r-appairer">Appairer ce téléphone</button></div><div id="r-code"></div></div>
+        <div class="ilot"><table><tr><th>Relais</th><th>Appairé</th><th>Dernier contact</th><th></th></tr>
+        ${relais.map((x) => `<tr><td><b>${esc(x.nom)}</b><br><code>${esc(x.id)}</code></td><td>${date(x.cree_le)}</td><td>${x.vu_le ? date(x.vu_le) : 'jamais'}</td>
+          <td>${x.revoque_le ? '<span class="pastille">révoqué</span>' : `<button class="b danger" data-revoquer="${esc(x.id)}">Révoquer</button>`}</td></tr>`).join('') || '<tr><td colspan="4" class="note">Aucun relais.</td></tr>'}</table></div>`;
     },
     async abonnements() {
       const { abonnements } = await api('GET', '/admin/v1/abonnements');
@@ -239,6 +249,12 @@
       if (d.d === 'refuser' && !motif) return;
       await api('POST', `/admin/v1/moderation/${d.mod}`, { decision: d.d, motif }); toast('Décision enregistrée'); montrer('moderation');
     }
+    if (b.id === 'r-appairer') {
+      const r = await api('POST', '/admin/v1/relais', { nom: $('#r-nom').value.trim() || 'relais' });
+      $('#r-code').innerHTML = `<p><b>Code d’appairage</b> (copiez-le maintenant) :</p><textarea readonly style="width:100%;height:90px" id="r-txt">${esc(r.code)}</textarea><button class="b" id="r-copier">Copier</button>`;
+    }
+    if (b.id === 'r-copier') { await navigator.clipboard.writeText($('#r-txt').value); toast('Code copié'); }
+    if (d.revoquer) { if (confirm('Révoquer ce relais ? Il ne pourra plus transmettre de SMS.')) { await api('POST', `/admin/v1/relais/${d.revoquer}/revoquer`); montrer('relais'); } }
     if (d.apparier) {
       const rec = prompt('Identifiant de la recharge à créditer (onglet Recharges) :');
       if (!rec) return;

@@ -316,3 +316,15 @@ create table if not exists renouvellements (
   unique (compte, produit, echeance, etat)
 );
 create index if not exists renouvellements_compte on renouvellements (compte, quand desc);
+
+-- Les téléphones relais appairés. La clé HMAC est créée par le serveur et
+-- remise une seule fois, dans le code d'appairage : elle n'apparaît nulle part
+-- ailleurs (ni dépôt, ni variable, ni conversation).
+create table if not exists relais_appareils (
+  id          text primary key,
+  cle         text not null,
+  nom         text not null default 'relais',
+  cree_le     timestamptz not null default now(),
+  vu_le       timestamptz,
+  revoque_le  timestamptz
+);
