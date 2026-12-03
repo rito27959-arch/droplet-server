@@ -184,7 +184,9 @@ async function creerRechargeSms(pool, f, { id, compte, palier, p, local, operate
       `insert into recharges (id, compte, palier, montant_xaf, credits, fournisseur, devise, telephone_masque, telephone_empreinte,
                               ref_fournisseur, etat, operateur, montant_a_payer, message)
        values ($1::uuid, $2, $3, $4, $5, $6, 'XAF', $7, $8, $1::text, 'en_attente', $9, $10, 'en attente du SMS de l’opérateur') returning *`,
-      [id, compte, palier, p.montantXaf.toString(), p.credits.toString(), f.nom, masquer(local), empreinteNumero(local), operateur, montant.toString()],
+      // Les quelques francs ajoutés pour distinguer ce paiement sont crédités
+      // aussi : 1 DC par franc, comme tous les packs. Le client ne perd rien.
+      [id, compte, palier, montant.toString(), (p.credits + (montant - p.montantXaf)).toString(), f.nom, masquer(local), empreinteNumero(local), operateur, montant.toString()],
     );
     await evenement(c, id, 'initiation', { etat: 'en_attente', montant, devise: 'XAF', message: 'relais SMS' });
     await journaliser(c, compte, 'recharge.creee', { recharge: id, palier, fournisseur: f.nom, montantAPayer: montant });

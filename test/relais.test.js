@@ -189,7 +189,8 @@ describe('relais SMS : crédit automatique', () => {
     solde += BigInt(rb.instructions.montant);
     const r = await relayer(`Vous avez recu ${rb.instructions.montant} FCFA. Transaction Id: ${randomBytes(5).toString('hex')}9. Nouveau solde: ${solde} FCFA.`);
     assert.equal(r.corps.etat, 'apparie');
-    assert.equal((await b.requete('GET', '/v1/moi')).corps.solde, '5000');
+    // Les francs ajoutés pour distinguer le paiement sont crédités aussi.
+    assert.equal((await b.requete('GET', '/v1/moi')).corps.solde, rb.instructions.montant);
     assert.equal((await a.requete('GET', '/v1/moi')).corps.solde, '0');
   });
 

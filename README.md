@@ -39,7 +39,7 @@ Par défaut, tout est en bac à sable : il faut écrire `production` pour encais
 
 Quand ni MTN en direct ni Fapshi ne sont réglés, un opérateur passe par ce mode dès que son numéro de réception et ses expéditeurs sont réglés.
 
-1. Le client choisit un pack. Le serveur réserve un **montant exact** (le prix du pack, ou quelques francs de plus si un autre client attend déjà ce montant) et rend le code USSD complet (`USSD_MODELE_MTN`, `USSD_MODELE_ORANGE`).
+1. Le client choisit un pack. Le serveur réserve un **montant exact** (le prix du pack, ou quelques francs de plus si un autre client attend déjà ce montant, crédités eux aussi : 1 DC par franc) et rend le code USSD complet (`USSD_MODELE_MTN`, `USSD_MODELE_ORANGE`).
 2. L'app compose ce code. La fenêtre de l'opérateur s'affiche (« transférer X F à … ») et le client y tape son PIN. Droplet ne voit jamais le PIN.
 3. Le téléphone relais, qui porte la puce de réception, transmet le SMS « vous avez reçu », signé HMAC, à `POST /relais/v1/sms`.
 4. Le serveur crédite seul : expéditeur officiel, identifiant de transaction inédit, montant exact réservé. Le contrôle du nouveau solde est un signal : un écart est noté, et à partir du troisième écart en 7 jours pour un compte, il n'y a plus de crédit automatique pour ce compte.
