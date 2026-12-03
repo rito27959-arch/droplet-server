@@ -307,7 +307,7 @@ private fun Heros(etat: EtatEcran) {
             when (statut) {
                 Statut.EN_SERVICE -> "Chaque paiement MTN ou Orange reçu sur cette puce part aussitôt vers Droplet Pay."
                 Statut.EN_RETARD -> "Pas de réseau ou serveur injoignable. Rien n’est perdu : l’envoi reprend seul."
-                Statut.A_CONFIGURER -> "Trois réglages, et ce téléphone encaisse pour Droplet."
+                Statut.A_CONFIGURER -> "Quelques réglages, et ce téléphone encaisse pour Droplet."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = Teintes.texteDoux,
@@ -336,7 +336,7 @@ private fun Chiffres(etat: EtatEcran) {
         Separateur()
         Chiffre(etat.transmisTotal.toString(), "depuis le début")
         Separateur()
-        Chiffre(if (etat.dernierContact == 0L) "jamais" else ilYa(etat.dernierContact, etat.maintenant), "dernier échange")
+        Chiffre(if (etat.dernierContact == 0L) "jamais" else depuis(etat.dernierContact, etat.maintenant), "dernier échange")
     }
 }
 
@@ -604,6 +604,17 @@ private fun Carte(titre: String, contenu: @Composable () -> Unit) {
         Text(titre, style = MaterialTheme.typography.titleMedium, color = Teintes.texte)
         Spacer(Modifier.height(12.dp))
         contenu()
+    }
+}
+
+/** Version courte pour les chiffres : « maintenant », « 3 min », « 2 h », « 4 j ». */
+fun depuis(t: Long, maintenant: Long): String {
+    val s = (maintenant - t) / 1000
+    return when {
+        s < 45 -> "maintenant"
+        s < 3600 -> "${maxOf(1, s / 60)} min"
+        s < 86_400 -> "${s / 3600} h"
+        else -> "${s / 86_400} j"
     }
 }
 
