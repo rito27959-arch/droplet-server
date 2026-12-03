@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond noir dès le lancement : pas d'éclair blanc avant que Compose dessine. -->
+    <style name="Theme.Relais" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fond_sombre</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

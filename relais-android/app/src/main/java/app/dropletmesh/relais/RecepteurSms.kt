@@ -33,7 +33,7 @@ class RecepteurSms : BroadcastReceiver() {
             ajoutes++
         }
         if (ajoutes > 0) {
-            r.noter("SMS reçu de l’opérateur, mis en file")
+            r.noter("SMS de l’opérateur reçu, en route vers le serveur", Reglages.Genre.RECU)
             TacheEnvoi.planifier(context)
         }
     }

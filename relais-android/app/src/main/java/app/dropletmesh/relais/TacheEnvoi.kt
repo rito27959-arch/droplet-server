@@ -57,22 +57,20 @@ class TacheEnvoi : JobService() {
                 if (arrete()) { garde.put(sms); aReessayer = true; continue }
                 when (val res = Envoi.envoyer(r, sms.getString("expediteur"), sms.getString("corps"), sms.getLong("recuLe"))) {
                     is Envoi.Resultat.Recu -> {
-                        r.transmis = r.transmis + 1
-                        r.noter(
-                            when (res.etat) {
-                                "apparie" -> "Paiement reconnu, DC crédités" + (res.motif?.let { " ($it)" } ?: "")
-                                "ignore" -> "Transmis (pas un paiement entrant)"
-                                "rejete" -> "Rejeté par le serveur : ${res.motif}"
-                                else -> "Transmis, en attente côté serveur : ${res.motif ?: res.etat}"
-                            },
-                        )
+                        r.compterTransmis()
+                        when (res.etat) {
+                            "apparie" -> r.noter("Paiement reconnu, DC crédités" + (res.motif?.let { " ($it)" } ?: ""), Reglages.Genre.PAIEMENT)
+                            "ignore" -> r.noter("Transmis, ce n’était pas un paiement entrant", Reglages.Genre.TRANSMIS)
+                            "rejete" -> r.noter("Écarté par le serveur : ${res.motif}", Reglages.Genre.REFUS)
+                            else -> r.noter("Transmis, à vérifier côté serveur : ${res.motif ?: res.etat}", Reglages.Genre.TRANSMIS)
+                        }
                     }
-                    is Envoi.Resultat.Refuse -> r.noter("Refusé définitivement : ${res.erreur}")
+                    is Envoi.Resultat.Refuse -> r.noter("Refusé définitivement : ${res.erreur}", Reglages.Genre.REFUS)
                     is Envoi.Resultat.Plus_tard -> {
                         sms.put("essais", sms.optInt("essais") + 1)
                         garde.put(sms)
                         aReessayer = true
-                        r.noter("Envoi reporté : ${res.raison}")
+                        r.noter("Envoi reporté : ${res.raison}", Reglages.Genre.REPORT)
                     }
                 }
             }

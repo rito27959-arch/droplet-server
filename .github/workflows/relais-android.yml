@@ -1,5 +1,8 @@
-# Construit l'APK de Droplet Relais à chaque changement de relais-android/.
-# L'APK se télécharge dans l'onglet Actions (artefact « droplet-relais »).
+# Construit l'APK de Droplet Relais à chaque changement de relais-android/,
+# et rend les captures d'écran (Paparazzi, sans téléphone) pour relire le design.
+# L'APK se télécharge dans l'onglet Actions (artefact « droplet-relais ») ;
+# les captures et le compte rendu de compilation sont publiés sur la branche
+# « relais-captures ».
 name: Droplet Relais (Android)
 
 on:
@@ -8,6 +11,9 @@ on:
       - 'relais-android/**'
       - '.github/workflows/relais-android.yml'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   apk:
@@ -21,10 +27,23 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
-      - name: Construire l'APK
-        run: gradle -p relais-android assembleDebug --no-daemon
+      - name: Construire l'APK et rendre les captures
+        run: |
+          set -o pipefail
+          gradle -p relais-android assembleDebug recordPaparazziDebug --no-daemon --stacktrace 2>&1 | tee compilation.txt
       - uses: actions/upload-artifact@v4
         with:
           name: droplet-relais
           path: relais-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publier les captures
+        if: always()
+        run: |
+          mkdir -p /tmp/captures
+          cp relais-android/app/src/test/snapshots/images/*.png /tmp/captures/ 2>/dev/null || true
+          tail -n 400 compilation.txt > /tmp/captures/compilation.txt 2>/dev/null || true
+          cd /tmp/captures
+          git init -q -b relais-captures
+          git add -A
+          git -c user.name="github-actions" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Captures de ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" relais-captures

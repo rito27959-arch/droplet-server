@@ -14,9 +14,10 @@
 
     <application
         android:allowBackup="false"
-        android:icon="@drawable/icone"
+        android:icon="@mipmap/icone"
+        android:roundIcon="@mipmap/icone"
         android:label="Droplet Relais"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight"
+        android:theme="@style/Theme.Relais"
         android:usesCleartextTraffic="false">
 
         <activity
