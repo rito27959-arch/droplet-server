@@ -16,6 +16,7 @@
 
 import { creerFapshi } from './fapshi.js';
 import { creerMtn } from './mtn.js';
+import { creerSms } from './sms.js';
 
 function orangeDirect() {
   return {
@@ -37,11 +38,14 @@ export function creerFournisseurs(config, options = {}) {
     mtn: creerMtn(config.fournisseurs.mtn, { adressePublique: config.adressePublique, fetch: options.fetch }),
     fapshi: creerFapshi(config.fournisseurs.fapshi, { fetch: options.fetch }),
     orange: orangeDirect(),
+    sms_mtn: creerSms('mtn', config.relais?.mtn ?? { numero: '', expediteurs: [] }, config.relais?.cle),
+    sms_orange: creerSms('orange', config.relais?.orange ?? { numero: '', expediteurs: [] }, config.relais?.cle),
   };
 
   function pour(operateur) {
-    if (operateur === 'mtn') return tous.mtn.disponible ? tous.mtn : tous.fapshi.disponible ? tous.fapshi : null;
-    if (operateur === 'orange') return tous.orange.disponible ? tous.orange : tous.fapshi.disponible ? tous.fapshi : null;
+    // Une API d'opérateur passe avant le relais SMS quand elle est réglée.
+    if (operateur === 'mtn') return [tous.mtn, tous.fapshi, tous.sms_mtn].find((f) => f.disponible) ?? null;
+    if (operateur === 'orange') return [tous.orange, tous.fapshi, tous.sms_orange].find((f) => f.disponible) ?? null;
     return null;
   }
 

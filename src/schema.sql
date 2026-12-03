@@ -256,3 +256,63 @@ create trigger journal_immuable before update or delete on journal
 
 -- Les comptes système, créés une fois.
 insert into comptes_registre (code, nature) values ('produits', 'produits') on conflict do nothing;
+
+-- ── Relais SMS : l'encaissement sans API d'opérateur ───────────────────────
+-- Le client envoie lui-même l'argent au numéro de réception. Le téléphone
+-- relais, qui porte la puce de ce numéro, transmet chaque SMS de l'opérateur ;
+-- le serveur le lit, le rapproche d'une recharge ouverte et crédite.
+
+alter table recharges add column if not exists operateur text;
+-- Ce que le client doit envoyer EXACTEMENT (palier + éventuel discriminant,
+-- quand deux recharges du même montant sont ouvertes en même temps).
+alter table recharges add column if not exists montant_a_payer bigint;
+-- sha256 du numéro local du payeur : on compare sans garder le numéro en clair.
+alter table recharges add column if not exists telephone_empreinte text;
+create index if not exists recharges_sms_ouvertes on recharges (fournisseur, montant_a_payer)
+  where etat in ('creee', 'en_attente', 'a_verifier');
+
+create table if not exists sms_recus (
+  id               bigserial primary key,
+  empreinte        text unique not null,         -- sha256(opérateur, expéditeur, corps, reçu_le) : un renvoi n'est compté qu'une fois
+  operateur        text not null check (operateur in ('mtn', 'orange')),
+  expediteur       text not null,
+  corps            text not null,
+  recu_le          timestamptz not null,
+  recu_serveur_le  timestamptz not null default now(),
+  sens             text check (sens in ('credit', 'debit', 'autre')),
+  montant          bigint,
+  numero_empreinte text,                         -- sha256 du numéro du payeur, s'il figure dans le SMS
+  numero_masque    text,
+  id_transaction   text,
+  solde_apres      bigint,
+  etat             text not null check (etat in ('apparie', 'ignore', 'a_revoir', 'rejete')),
+  motif            text,
+  recharge         uuid references recharges(id),
+  traite_par       text
+);
+create unique index if not exists sms_transaction_unique on sms_recus (operateur, id_transaction) where id_transaction is not null;
+create index if not exists sms_a_revoir on sms_recus (etat, recu_le desc);
+create index if not exists sms_solde on sms_recus (operateur, recu_le desc) where solde_apres is not null;
+
+-- ── Renouvellement automatique depuis le solde DC ──────────────────────────
+-- Choisi par l'utilisateur, abonnement par abonnement. Aucun prélèvement
+-- Mobile Money : seuls des DC déjà possédés sont débités.
+create table if not exists renouvellements_auto (
+  compte      text not null references comptes(id),
+  produit     text not null references produits(cle),
+  actif       boolean not null default true,
+  maj_le      timestamptz not null default now(),
+  primary key (compte, produit)
+);
+
+create table if not exists renouvellements (
+  id          bigserial primary key,
+  compte      text not null references comptes(id),
+  produit     text not null,
+  echeance    timestamptz not null,               -- la fin de la période renouvelée
+  etat        text not null check (etat in ('renouvele', 'solde_insuffisant', 'produit_retire')),
+  operation   uuid references operations(id),
+  quand       timestamptz not null default now(),
+  unique (compte, produit, echeance, etat)
+);
+create index if not exists renouvellements_compte on renouvellements (compte, quand desc);

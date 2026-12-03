@@ -52,17 +52,19 @@ export function fournisseursDe(f) {
   return { tous: { [f.nom]: f }, pour: (op) => (op === 'mtn' || op === 'orange' ? f : null), par: (n) => (n === f.nom ? f : null) };
 }
 
-export async function demarrer({ pool, fournisseur }) {
+export async function demarrer({ pool, fournisseur, fournisseurs = null, config: surcharges = {} }) {
   const cleDroplet = clePriveeDepuisGraine(graine());
   const cleRecus = clePriveeDepuisGraine(graine());
   const config = chargerConfig({
     adminEmpreinte: createHash('sha256').update('jeton-admin-de-test-0123456789abcdefghijkl').digest('hex'),
     dropletId: { emetteur: 'https://id-test.dropletmesh.app', clePublique: clePubliqueBrute(cleDroplet) },
+    ...surcharges,
   });
-  const serveur = creerApp({ pool, config, fournisseurs: fournisseursDe(fournisseur), clePriveeRecus: cleRecus });
+  const fs = fournisseurs ? fournisseurs(config) : fournisseursDe(fournisseur);
+  const serveur = creerApp({ pool, config, fournisseurs: fs, clePriveeRecus: cleRecus });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${serveur.address().port}`;
-  return { serveur, base, config, cleDroplet, cleRecusPub: clePubliqueBrute(cleRecus) };
+  return { serveur, base, config, fournisseurs: fs, cleDroplet, cleRecus, cleRecusPub: clePubliqueBrute(cleRecus) };
 }
 
 /** Un appareil : sa clé Ed25519 et de quoi signer ses requêtes. */

@@ -12,6 +12,9 @@
 //   POST /v1/achats                         signé + Idempotency-Key
 //   POST|PUT /v1/rappels/mtn/:id            rappel MTN (corps ignoré)
 //   POST /v1/rappels/fapshi                 rappel Fapshi (seul transId est lu)
+//   POST /v1/renouvellements                signé : {produit, actif} renouvellement auto depuis les DC
+//   POST /relais/v1/sms                     téléphone relais, signé HMAC (RELAIS_CLE)
+//   GET  /relais/v1/etat                    expéditeurs à transmettre
 //
 // Le chemin signé est le chemin complet, requête comprise (`/v1/historique?avant=12`).
 // Les entiers d'argent voyagent en CHAÎNES dans le JSON : un nombre JSON
@@ -29,6 +32,8 @@ import { enTransaction } from './db.js';
 import { verifierAttestation } from './jetons.js';
 import { journaliser } from './journal.js';
 import { actualiserRecharge, creerRecharge, exposerRecharge } from './recharges.js';
+import { recevoirSms } from './relais.js';
+import { etatRenouvellements, reglerRenouvellement } from './renouvellement.js';
 import { assurerCompteRegistre, codePortefeuille, ErreurMetier, historique, solde } from './registre.js';
 import { verifierRequete } from './signature.js';
 
@@ -112,6 +117,7 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
     if (req.method === 'GET' && p === '/v1/operateurs') {
       const etat = (op) => {
         const f = fournisseurs.pour(op);
+        if (f?.mode === 'sms') return { disponible: true, via: 'sms', sandbox: false };
         return f ? { disponible: true, via: f.nom, sandbox: f.nom === 'mtn' ? config.fournisseurs.mtn.environnement === 'sandbox' : f.nom === 'fapshi' ? config.fournisseurs.fapshi.base.includes('sandbox') : true } : { disponible: false };
       };
       return json(res, 200, { mtn: etat('mtn'), orange: etat('orange') });
@@ -127,6 +133,18 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
       const r = await pool.query("select id from recharges where fournisseur = 'fapshi' and ref_fournisseur = $1", [transId]);
       if (r.rowCount) await actualiserRecharge(pool, fournisseurs, r.rows[0].id, { ...config, source: 'rappel' }).catch(() => {});
       return json(res, 200, { ok: true });
+    }
+
+    // ── Le téléphone relais : SMS de l'opérateur, signés HMAC ──
+    if (req.method === 'POST' && p === '/relais/v1/sms') {
+      return json(res, 200, await recevoirSms(pool, config, fournisseurs, { entetes: req.headers, corps }));
+    }
+    if (req.method === 'GET' && p === '/relais/v1/etat') {
+      // Pour l'écran du relais : ce qu'il doit transmettre. Aucun secret.
+      return json(res, 200, {
+        actif: Boolean(config.relais.cle),
+        expediteurs: { mtn: config.relais.mtn.expediteurs, orange: config.relais.orange.expediteurs },
+      });
     }
 
     // ── L'administration : une page, et son API derrière un jeton ──
@@ -177,7 +195,10 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
     if (req.method === 'GET' && p === '/v1/moi') {
       const c = await pool.connect();
       try {
-        return json(res, 200, { compte, solde: await solde(c, compte), droits: await droitsActifs(c, compte, clePriveeRecus) });
+        return json(res, 200, {
+          compte, solde: await solde(c, compte), droits: await droitsActifs(c, compte, clePriveeRecus),
+          renouvellements: await etatRenouvellements(c, compte),
+        });
       } finally {
         c.release();
       }
@@ -204,6 +225,11 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
       if (!r.rowCount) throw new ErreurMetier('recharge_inconnue', 404);
       const fini = r.rows[0].etat === 'reussie' || r.rows[0].etat === 'echouee';
       return json(res, 200, fini ? exposerRecharge(r.rows[0]) : await actualiserRecharge(pool, fournisseurs, m[1], config));
+    }
+
+    if (req.method === 'POST' && p === '/v1/renouvellements') {
+      const b = analyser(corps);
+      return json(res, 200, { renouvellements: await reglerRenouvellement(pool, { compte, produit: String(b.produit ?? ''), actif: b.actif === true }) });
     }
 
     if (req.method === 'POST' && p === '/v1/achats') {

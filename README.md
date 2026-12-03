@@ -25,9 +25,29 @@ DATABASE_URL=postgres://… npm start
 | `MTN_ENVIRONNEMENT`, `MTN_DEVISE` | `sandbox` / `EUR` par défaut |
 | `FAPSHI_USER`, `FAPSHI_KEY`, `FAPSHI_BASE` | Fapshi (bac à sable par défaut) |
 | `ADRESSE_PUBLIQUE` | Pour les rappels des opérateurs |
+| `RELAIS_CLE` | Secret partagé avec le téléphone relais SMS (32 caractères ou plus, `openssl rand -base64 32`) |
+| `RECEPTION_MTN`, `RECEPTION_ORANGE` | Numéros qui reçoivent les paiements (vides = opérateur inactif) |
+| `RELAIS_EXPEDITEURS_MTN`, `RELAIS_EXPEDITEURS_ORANGE` | Noms d'expéditeur officiels des SMS, séparés par des virgules, en minuscules, tels qu'ils s'affichent sur le téléphone relais |
+| `RELAIS_EXIGER_SOLDE` | `oui` par défaut : un SMS dont le nouveau solde ne suit pas le précédent n'est pas crédité |
+| `RELAIS_EXPIRATION_HEURES` | 24 par défaut : une recharge SMS sans paiement est close et son montant libéré |
 | `ADMIN_JETON_SHA256` | Empreinte du jeton d'administration (`printf '%s' "$JETON" \| sha256sum`). Sans elle, `/admin` répond 404. |
 
 Par défaut, tout est en bac à sable : il faut écrire `production` pour encaisser de l'argent réel.
+
+## Encaisser sans API : le relais SMS
+
+Quand ni MTN en direct ni Fapshi ne sont réglés, un opérateur passe par le relais SMS dès que `RELAIS_CLE`, son numéro de réception et ses expéditeurs sont réglés.
+
+1. Le client choisit un pack ; le serveur lui donne le numéro de réception et le **montant exact** à envoyer (le prix du pack, ou quelques francs de plus si un autre client attend déjà le même montant).
+2. Le client envoie l'argent depuis son propre menu Mobile Money. Aucun code secret ne passe par Droplet.
+3. Le téléphone relais, qui porte la puce de réception, transmet le SMS de l'opérateur, signé HMAC, à `POST /relais/v1/sms`.
+4. Le serveur crédite si : expéditeur officiel, nouveau solde cohérent avec le précédent, identifiant de transaction inédit, une seule recharge ouverte de ce montant (et du numéro déclaré, s'il figure dans le SMS). Sinon, le SMS attend dans l'onglet « SMS à revoir » de l'administration.
+
+⚠️ Les formats exacts des SMS ne sont pas publiés : `src/sms.js` doit être vérifié sur de vrais SMS avant la mise en service. Le premier SMS reçu doit être confirmé à la main (onglet « SMS à revoir ») : son solde devient la référence.
+
+## Renouvellement automatique
+
+`POST /v1/renouvellements {produit, actif}`. Toutes les 10 minutes, les abonnements dont le renouvellement est activé et qui finissent dans l'heure sont rachetés depuis le solde DC, période collée à la précédente, sans double débit. Solde insuffisant : rien n'est débité, et `/v1/moi` le signale (`renouvellements[].dernier.etat = solde_insuffisant`).
 
 ## Tester
 

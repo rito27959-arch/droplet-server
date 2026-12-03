@@ -64,6 +64,30 @@ export function chargerConfig(surcharges = {}) {
       },
     },
 
+    // Le relais SMS : encaisser sans API d'opérateur. Un téléphone Android
+    // qui porte la puce de réception transmet les SMS de l'opérateur, signés
+    // avec RELAIS_CLE. Tant que la clé, le numéro de réception et les noms
+    // d'expéditeur ne sont pas réglés, l'opérateur concerné reste inactif.
+    relais: {
+      cle: lire('RELAIS_CLE', ''),
+      // Le nouveau solde cité par chaque SMS doit suivre le précédent :
+      // c'est ce qui écarte un faux SMS. « non » seulement pour un essai.
+      exigerSolde: lire('RELAIS_EXIGER_SOLDE', 'oui') !== 'non',
+      // Au-delà, une recharge sans paiement reçu est close (le montant
+      // réservé est libéré). Un paiement plus tardif part « à revoir ».
+      expirationHeures: Number(lire('RELAIS_EXPIRATION_HEURES', 24)),
+      mtn: {
+        numero: lire('RECEPTION_MTN', ''),
+        expediteurs: lire('RELAIS_EXPEDITEURS_MTN', '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
+        ussd: '*126#',
+      },
+      orange: {
+        numero: lire('RECEPTION_ORANGE', ''),
+        expediteurs: lire('RELAIS_EXPEDITEURS_ORANGE', '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean),
+        ussd: lire('USSD_ORANGE', ''),
+      },
+    },
+
     // Combien de temps une recharge reste « en attente » avant d'être
     // signalée pour vérification humaine. Elle n'est JAMAIS déclarée échouée
     // sur un simple délai : l'argent peut être parti.

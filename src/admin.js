@@ -17,6 +17,7 @@ import { rembourser } from './achats.js';
 import { enTransaction } from './db.js';
 import { journaliser, verifierJournal } from './journal.js';
 import { ErreurMetier, verifierRegistre } from './registre.js';
+import { apparierSms, confirmerSms, listerSms, rejeterSms } from './relais.js';
 
 const CLE = /^[a-z0-9_]{2,48}$/;
 const GENRES = ['cadre', 'style_nom', 'badge', 'theme', 'stickers', 'pack', 'pro', 'premium', 'collection'];
@@ -249,6 +250,19 @@ export async function routeAdmin(pool, { methode, p, url, corps: b }) {
   }
 
   // ── Activités suspectes et intégrité ──
+  // ── Relais SMS : ce qui n'a pas pu être crédité seul ──
+  if (methode === 'GET' && p === '/admin/v1/sms') {
+    return { statut: 200, corps: { sms: await listerSms(pool, { etat: url.searchParams.get('etat') || 'a_revoir', limite: url.searchParams.get('limite') }) } };
+  }
+  if (methode === 'POST' && (m = p.match(/^\/admin\/v1\/sms\/(\d+)\/apparier$/))) {
+    return { statut: 200, corps: await apparierSms(pool, { sms: Number(m[1]), recharge: String(b.recharge ?? ''), acteur: 'admin' }) };
+  }
+  if (methode === 'POST' && (m = p.match(/^\/admin\/v1\/sms\/(\d+)\/confirmer$/))) {
+    return { statut: 200, corps: await confirmerSms(pool, { sms: Number(m[1]), acteur: 'admin' }) };
+  }
+  if (methode === 'POST' && (m = p.match(/^\/admin\/v1\/sms\/(\d+)\/rejeter$/))) {
+    return { statut: 200, corps: await rejeterSms(pool, { sms: Number(m[1]), motif: b.motif, acteur: 'admin' }) };
+  }
   if (methode === 'GET' && p === '/admin/v1/suspects') return { statut: 200, corps: { signaux: await suspectsQ(pool) } };
   if (methode === 'GET' && p === '/admin/v1/integrite') {
     return { statut: 200, corps: { registre: await verifierRegistre(pool), journal: await verifierJournal(pool) } };

@@ -3,6 +3,8 @@ import { migrer, ouvrir } from './db.js';
 import { creerFournisseurs } from './fournisseurs/index.js';
 import { clePriveeDepuisGraine } from './jetons.js';
 import { reconcilier } from './recharges.js';
+import { expirerRechargesSms } from './relais.js';
+import { renouveler } from './renouvellement.js';
 import { verifierRegistre } from './registre.js';
 import { purgerNonces } from './signature.js';
 import { creerApp } from './app.js';
@@ -37,3 +39,15 @@ setInterval(async () => {
     console.error('[pay] contrôle', e.message);
   }
 }, 3_600_000);
+
+// Toutes les 10 min : renouvellements automatiques depuis le solde DC, et
+// clôture des recharges SMS restées sans paiement.
+setInterval(async () => {
+  try {
+    const faits = await renouveler(pool, { clePrivee: clePriveeRecus });
+    if (faits.length) console.log(`[pay] renouvellements : ${faits.length}`);
+    await expirerRechargesSms(pool, config);
+  } catch (e) {
+    console.error('[pay] renouvellement', e.message);
+  }
+}, 600_000);

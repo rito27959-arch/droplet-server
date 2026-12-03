@@ -65,6 +65,7 @@
       <button data-v="produits">Produits</button>
       <button data-v="paliers">Packs DC</button>
       <button data-v="recharges">Recharges</button>
+      <button data-v="sms">SMS à revoir</button>
       <button data-v="transactions">Transactions</button>
       <button data-v="moderation">Modération</button>
       <button data-v="createurs">Créateurs</button>
@@ -168,6 +169,15 @@
           <td><button class="b discret" data-createur="${esc(c.id)}" data-s="${c.statut === 'actif' ? 'suspendu' : 'actif'}">${c.statut === 'actif' ? 'Suspendre' : 'Réactiver'}</button></td></tr>`).join('') || '<tr><td colspan="5" class="note">Aucun créateur.</td></tr>'}</table>
         <div class="ligne-form"><input id="c-id" placeholder="identifiant (a-z0-9_)"><input id="c-nom" placeholder="Nom public"><button class="b" id="c-creer">Ajouter</button></div></div>`;
     },
+    async sms() {
+      const { sms } = await api('GET', '/admin/v1/sms?etat=a_revoir');
+      const motifs = { premier_solde: 'Premier SMS : confirmez qu’il est authentique, son solde devient la référence.', solde_incoherent: 'Le nouveau solde ne suit pas le précédent : possible faux SMS.', solde_absent: 'Aucun solde lisible dans le SMS.', numero_different: 'Payé depuis un autre numéro que celui déclaré.', aucune_recharge: 'Aucune recharge ouverte de ce montant.', plusieurs_recharges: 'Plusieurs recharges possibles.', montant_illisible: 'Montant illisible.' };
+      return `<h2>SMS à revoir</h2><p class="note">Rien de ce qui est ici n’a été crédité. Comparez avec l’historique Mobile Money du téléphone de réception avant de rattacher.</p>
+        <div class="ilot"><table><tr><th>Reçu</th><th>SMS</th><th class="n">Montant</th><th>Pourquoi</th><th></th></tr>
+        ${sms.map((x) => `<tr><td>${date(x.recu_le)}<br><span class="pastille">${esc(x.operateur)}</span></td><td class="mono">${esc(x.corps)}</td>
+          <td class="n">${esc(x.montant ?? '—')}</td><td>${esc(motifs[x.motif] ?? x.motif ?? '')}</td>
+          <td><button class="b" data-apparier="${x.id}">Rattacher…</button> <button class="b discret" data-confirmer="${x.id}">Authentique, sans recharge</button> <button class="b danger" data-rejeter-sms="${x.id}">Rejeter</button></td></tr>`).join('') || '<tr><td colspan="5" class="note">Rien à revoir.</td></tr>'}</table></div>`;
+    },
     async abonnements() {
       const { abonnements } = await api('GET', '/admin/v1/abonnements');
       return `<h2>Abonnements actifs</h2><div class="ilot"><table><tr><th>Compte</th><th>Produit</th><th>Jusqu’au</th></tr>
@@ -228,6 +238,17 @@
       const motif = d.d === 'refuser' ? prompt('Motif du refus (montré au créateur) :') : undefined;
       if (d.d === 'refuser' && !motif) return;
       await api('POST', `/admin/v1/moderation/${d.mod}`, { decision: d.d, motif }); toast('Décision enregistrée'); montrer('moderation');
+    }
+    if (d.apparier) {
+      const rec = prompt('Identifiant de la recharge à créditer (onglet Recharges) :');
+      if (!rec) return;
+      await api('POST', `/admin/v1/sms/${d.apparier}/apparier`, { recharge: rec.trim() }); toast('Recharge créditée'); montrer('sms');
+    }
+    if (d.confirmer) { await api('POST', `/admin/v1/sms/${d.confirmer}/confirmer`); toast('SMS confirmé comme référence de solde'); montrer('sms'); }
+    if (d.rejeterSms) {
+      const motif = prompt('Motif du rejet :');
+      if (!motif) return;
+      await api('POST', `/admin/v1/sms/${d.rejeterSms}/rejeter`, { motif }); toast('SMS rejeté'); montrer('sms');
     }
     if (d.createur) { await api('PATCH', `/admin/v1/createurs/${d.createur}`, { statut: d.s }); montrer('createurs'); }
     if (b.id === 'c-creer') { await api('POST', '/admin/v1/createurs', { id: $('#c-id').value.trim(), nomPublic: $('#c-nom').value.trim() }); montrer('createurs'); }
