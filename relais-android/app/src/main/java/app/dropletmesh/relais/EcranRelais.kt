@@ -146,7 +146,7 @@ class EcranRelais : Activity() {
             val e = j.getJSONObject(it)
             "${DateFormat.format("dd/MM HH:mm", Date(e.getLong("t")))}  ${e.getString("m")}"
         }
-        racine.addView(carte(texte("Journal", 17f, gras = true), texte(lignes.ifEmpty { "Rien pour l’instant." }, 13f).apply { gravity = Gravity.START })))
+        racine.addView(carte(texte("Journal", 17f, gras = true), texte(lignes.ifEmpty { "Rien pour l’instant." }, 13f).apply { gravity = Gravity.START }))
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
