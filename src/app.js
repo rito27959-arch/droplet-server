@@ -5,6 +5,7 @@
 //   GET  /v1/catalogue                      public
 //   GET  /v1/operateurs                     public : MTN / Orange disponibles ?
 //   POST /v1/appareils                      signé (X-Droplet-Cle) + attestation Droplet ID
+//   DELETE /v1/compte                       signé ; { abandonnerSolde? } — supprime le compte
 //   GET  /v1/moi                            signé : compte, solde, droits actifs
 //   GET  /v1/historique?avant=&limite=      signé
 //   POST /v1/recharges                      signé + Idempotency-Key
@@ -28,6 +29,7 @@ import http from 'node:http';
 import { acheter, droitsActifs } from './achats.js';
 import { jetonValide, routeAdmin } from './admin.js';
 import { catalogueExpose } from './catalogue.js';
+import { supprimerCompte } from './compte.js';
 import { enTransaction } from './db.js';
 import { verifierAttestation } from './jetons.js';
 import { journaliser } from './journal.js';
@@ -176,6 +178,8 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
       const a = verifierAttestation(analyser(corps).attestation, config.dropletId, qui.cleBrute);
       return json(res, 200, await enTransaction(pool, async (c) => {
         await c.query('insert into comptes (id) values ($1) on conflict do nothing', [a.compte]);
+        const supprime = await c.query('select 1 from comptes where id = $1 and supprime_le is not null', [a.compte]);
+        if (supprime.rowCount) throw new ErreurMetier('compte_supprime', 410);
         const ex = await c.query('select compte, cle_pub, revoque_le from appareils where id = $1', [a.appareil]);
         if (ex.rowCount) {
           const e = ex.rows[0];
@@ -194,6 +198,12 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
     const qui = await signe(req, chemin, corps);
     if (!qui.compte) throw new ErreurMetier('appareil_non_enregistre', 401);
     const compte = qui.compte;
+
+    // ── Supprimer son compte (voir compte.js) ──
+    if (req.method === 'DELETE' && p === '/v1/compte') {
+      const { abandonnerSolde } = corps ? analyser(corps) : {};
+      return json(res, 200, await enTransaction(pool, (c) => supprimerCompte(c, compte, { abandonnerSolde: abandonnerSolde === true })));
+    }
 
     if (req.method === 'GET' && p === '/v1/moi') {
       const c = await pool.connect();
@@ -250,7 +260,7 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
 
   return http.createServer((req, res) => {
     router(req, res).catch((e) => {
-      if (e instanceof ErreurMetier) return json(res, e.statut, { erreur: e.code });
+      if (e instanceof ErreurMetier) return json(res, e.statut, e.details ? { erreur: e.code, ...e.details } : { erreur: e.code });
       console.error('[pay]', e);
       json(res, 500, { erreur: 'interne' });
     });

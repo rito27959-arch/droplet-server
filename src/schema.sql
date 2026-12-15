@@ -30,6 +30,9 @@ create table if not exists appareils (
 );
 create index if not exists appareils_compte on appareils (compte);
 
+-- La suppression du compte demandée depuis l'app (voir compte.js).
+alter table comptes add column if not exists supprime_le timestamptz;
+
 create table if not exists nonces (
   nonce       text primary key,
   vu_le       timestamptz not null default now()
