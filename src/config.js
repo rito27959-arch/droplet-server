@@ -16,6 +16,13 @@ function lire(nom, defaut) {
   return v === undefined || v === '' ? defaut : v;
 }
 
+/** La part des créateurs (en %), lue à chaque vente : un réglage changé
+ *  dans Railway s'applique aux ventes suivantes, jamais aux passées. */
+export function partCreateursPourcent() {
+  const n = Number(lire('CREATEURS_PART_POURCENT', 70));
+  return Number.isFinite(n) ? n : 70;
+}
+
 export function chargerConfig(surcharges = {}) {
   const c = {
     port: Number(lire('PORT', 8080)),
@@ -57,6 +64,15 @@ export function chargerConfig(surcharges = {}) {
         apiUser: lire('FAPSHI_USER', ''),
         apiKey: lire('FAPSHI_KEY', ''),
       },
+      // Notch Pay : encaissement MoMo / Orange Money ET versements aux
+      // créateurs. Le compte bancaire de réception se règle dans le tableau
+      // de bord Notch Pay, pas ici.
+      notchpay: {
+        base: lire('NOTCHPAY_BASE', 'https://api.notchpay.co'),
+        clePublique: lire('NOTCHPAY_CLE_PUBLIQUE', ''),
+        clePrivee: lire('NOTCHPAY_CLE_PRIVEE', ''),
+        secretWebhook: lire('NOTCHPAY_SECRET_WEBHOOK', ''),
+      },
       orange: {
         // Vide tant que la spécification marchande d'Orange Money Cameroun
         // n'a pas été obtenue : voir docs/API-FOURNISSEURS.md.
@@ -93,6 +109,15 @@ export function chargerConfig(surcharges = {}) {
     // signalée pour vérification humaine. Elle n'est JAMAIS déclarée échouée
     // sur un simple délai : l'argent peut être parti.
     delaiVerificationMinutes: Number(lire('DELAI_VERIFICATION_MINUTES', 60)),
+
+    // Les créateurs du Store : leur part de chaque vente (en %), le seuil à
+    // partir duquel on leur verse, et la cadence des versements (0 = à la
+    // main, depuis l'administration).
+    createurs: {
+      part: Number(lire('CREATEURS_PART_POURCENT', 70)),
+      minimumVersement: BigInt(lire('CREATEURS_VERSEMENT_MINIMUM', '1000')),
+      cadenceHeures: Number(lire('CREATEURS_VERSEMENT_HEURES', 0)),
+    },
   };
   return { ...c, ...surcharges };
 }

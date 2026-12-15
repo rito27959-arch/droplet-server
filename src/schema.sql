@@ -331,3 +331,34 @@ create table if not exists relais_appareils (
   vu_le       timestamptz,
   revoque_le  timestamptz
 );
+
+-- ── Les créateurs : leur part des ventes, et leurs versements ──────────────
+-- (voir achats.js › partCreateur et versements.js)
+alter table comptes_registre drop constraint if exists comptes_registre_nature_check;
+alter table comptes_registre add constraint comptes_registre_nature_check
+  check (nature in ('portefeuille', 'compensation', 'produits', 'createur'));
+alter table operations drop constraint if exists operations_nature_check;
+alter table operations add constraint operations_nature_check
+  check (nature in ('recharge', 'achat', 'cadeau', 'remboursement', 'correction', 'versement', 'versement_annule'));
+
+-- Où verser : un numéro MoMo ou Orange Money, réglé depuis l'administration.
+alter table createurs add column if not exists canal_versement text check (canal_versement in ('cm.mtn', 'cm.orange'));
+alter table createurs add column if not exists telephone_versement text;
+alter table createurs add column if not exists destinataire_notchpay text;
+
+create table if not exists versements (
+  id            uuid primary key,
+  createur      text not null references createurs(id),
+  montant       bigint not null check (montant > 0),
+  etat          text not null default 'en_cours' check (etat in ('en_cours', 'reussi', 'echoue')),
+  ref_notchpay  text,
+  operation     uuid references operations(id),
+  message       text,
+  cree_le       timestamptz not null default now(),
+  maj_le        timestamptz not null default now()
+);
+create index if not exists versements_createur on versements (createur, cree_le desc);
+-- Un seul versement en cours par créateur : deux déclenchements simultanés
+-- ne versent pas deux fois.
+create unique index if not exists versements_un_en_cours on versements (createur) where etat = 'en_cours';
+

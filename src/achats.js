@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 import { lireProduit } from './catalogue.js';
 import { signerJeton } from './jetons.js';
 import { journaliser } from './journal.js';
+import { partCreateursPourcent } from './config.js';
 import { codePortefeuille, ErreurMetier, passerOperation } from './registre.js';
 
 const JOUR_MS = 86_400_000;
@@ -123,13 +124,24 @@ export async function acheter(c, { compte, produit, destinataire = null, cle, cl
 
   let operation = null;
   if (prix > 0n) {
+    // La part du créateur (article d'un créateur actif, hors collections) :
+    // elle va sur SON compte du registre, et en sort par un versement Notch
+    // Pay (voir versements.js). Le reste revient à Droplet.
+    const part = await partCreateur(c, p, prix);
     const op = await passerOperation(c, {
       nature: destinataire ? 'cadeau' : 'achat',
       reference,
-      details: { produit: p.cle, prix: prix.toString(), ...(destinataire ? { destinataire } : {}) },
+      details: { produit: p.cle, prix: prix.toString(), ...(destinataire ? { destinataire } : {}), ...(part ? { createur: part.createur, partCreateur: part.montant.toString() } : {}) },
       lignes: [
         { code: codePortefeuille(compte), nature: 'portefeuille', compte, montant: -prix },
-        { code: 'produits', nature: 'produits', montant: prix },
+        ...(part && part.montant < prix
+          ? [
+              { code: 'produits', nature: 'produits', montant: prix - part.montant },
+              { code: codeCreateur(part.createur), nature: 'createur', montant: part.montant },
+            ]
+          : part
+            ? [{ code: codeCreateur(part.createur), nature: 'createur', montant: prix }]
+            : [{ code: 'produits', nature: 'produits', montant: prix }]),
       ],
     });
     operation = op.id;
@@ -178,6 +190,19 @@ export async function rembourser(c, { operation, motif, acteur = 'admin' }) {
   const rev = await c.query('update droits set revoque_le = now() where operation = $1 and revoque_le is null returning produit', [operation]);
   await journaliser(c, acteur, 'remboursement', { operation, remboursement: r.id, droits: rev.rowCount, motif: String(motif ?? '').slice(0, 200) });
   return { remboursement: r.id, droitsRetires: rev.rows.map((x) => x.produit) };
+}
+
+/** Le compte du registre d'un créateur. */
+export const codeCreateur = (id) => `createur:${id}`;
+
+/** La part du créateur d'un article, ou null (article Droplet, collection, créateur suspendu). */
+async function partCreateur(c, p, prix) {
+  if (!p.createur || p.type === 'collection') return null;
+  const cr = await c.query("select id from createurs where id = $1 and statut = 'actif'", [p.createur]);
+  if (!cr.rowCount) return null;
+  const pourcent = BigInt(Math.max(0, Math.min(100, Math.trunc(partCreateursPourcent()))));
+  const montant = (prix * pourcent) / 100n; // arrondi en faveur de Droplet, jamais au-delà du prix
+  return montant > 0n ? { createur: p.createur, montant } : null;
 }
 
 export async function droitsActifs(c, compte, clePrivee) {

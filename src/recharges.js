@@ -123,7 +123,7 @@ export async function creerRecharge(pool, fournisseurs, { compte, palier, operat
 
   let maj;
   try {
-    const { refFournisseur } = await f.initier({ reference: id, montant: p.montantXaf, telephone: local, description: 'Droplet Credits' });
+    const { refFournisseur } = await f.initier({ reference: id, montant: p.montantXaf, telephone: local, description: 'Droplet Credits', operateur });
     maj = { etat: 'en_attente', ref: refFournisseur, message: null };
   } catch (e) {
     // Réponse explicite de l'opérateur (« numéro invalide ») : rien n'est

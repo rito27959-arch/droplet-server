@@ -8,6 +8,7 @@ import { renouveler } from './renouvellement.js';
 import { verifierRegistre } from './registre.js';
 import { purgerNonces } from './signature.js';
 import { creerApp } from './app.js';
+import { actualiserVersements, clientVersements, verserCreateurs } from './versements.js';
 
 const config = chargerConfig();
 const pool = ouvrir(config.baseDeDonnees);
@@ -22,7 +23,10 @@ for (const f of Object.values(fournisseurs.tous)) {
 if (!clePriveeRecus) console.warn('[pay] PAY_CLE_RECUS absente : les droits seront rendus sans reçu signé');
 if (!config.dropletId.clePublique) console.warn('[pay] DROPLET_ID_CLE_ATTESTATION absente : aucun appareil ne peut s’enregistrer');
 
-creerApp({ pool, config, fournisseurs, clePriveeRecus }).listen(config.port, () => console.log(`[pay] écoute sur ${config.port}`));
+const versements = clientVersements(config.fournisseurs.notchpay);
+console.log(`[pay] versements aux créateurs : ${versements.disponible ? 'actifs (Notch Pay)' : 'inactifs (NOTCHPAY_CLE_PRIVEE absente)'}`);
+
+creerApp({ pool, config, fournisseurs, clePriveeRecus, versements }).listen(config.port, () => console.log(`[pay] écoute sur ${config.port}`));
 
 // La réconciliation : toutes les 30 s, relire ce qui attend encore.
 setInterval(() => {
@@ -51,3 +55,17 @@ setInterval(async () => {
     console.error('[pay] renouvellement', e.message);
   }
 }, 600_000);
+
+// Les versements aux créateurs : relire ceux en cours toutes les 10 min, et
+// verser ce qui est dû à la cadence réglée (CREATEURS_VERSEMENT_HEURES ;
+// 0 = seulement depuis l'administration).
+setInterval(() => {
+  actualiserVersements(pool, versements).catch((e) => console.error('[pay] versements (relecture)', e.message));
+}, 600_000);
+if (config.createurs.cadenceHeures > 0 && versements.disponible) {
+  setInterval(() => {
+    verserCreateurs(pool, versements, { minimum: config.createurs.minimumVersement })
+      .then((faits) => faits.length && console.log(`[pay] versements : ${faits.length}`))
+      .catch((e) => console.error('[pay] versements', e.message));
+  }, config.createurs.cadenceHeures * 3_600_000);
+}

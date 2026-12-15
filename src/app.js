@@ -22,7 +22,7 @@
 // passe par un flottant dans la plupart des langages.
 // ============================================================================
 
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 
@@ -38,6 +38,7 @@ import { recevoirSms } from './relais.js';
 import { etatRenouvellements, reglerRenouvellement } from './renouvellement.js';
 import { assurerCompteRegistre, codePortefeuille, ErreurMetier, historique, solde } from './registre.js';
 import { verifierRequete } from './signature.js';
+import { appliquerEtat, clientVersements, etatDeStatut } from './versements.js';
 
 const TAILLE_MAX = 16 * 1024;
 
@@ -72,7 +73,7 @@ function analyser(texte) {
   throw new ErreurMetier('json_invalide');
 }
 
-export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
+export function creerApp({ pool, config, fournisseurs, clePriveeRecus, versements = clientVersements(config.fournisseurs.notchpay) }) {
   async function signe(req, chemin, corps) {
     return enTransaction(pool, (c) => verifierRequete(c, {
       methode: req.method, chemin, entetes: req.headers, corps, fenetre: config.fenetreSignature,
@@ -123,7 +124,7 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
       const etat = (op) => {
         const f = fournisseurs.pour(op);
         if (f?.mode === 'sms') return { disponible: true, via: 'sms', sandbox: false };
-        return f ? { disponible: true, via: f.nom, sandbox: f.nom === 'mtn' ? config.fournisseurs.mtn.environnement === 'sandbox' : f.nom === 'fapshi' ? config.fournisseurs.fapshi.base.includes('sandbox') : true } : { disponible: false };
+        return f ? { disponible: true, via: f.nom, sandbox: f.nom === 'mtn' ? config.fournisseurs.mtn.environnement === 'sandbox' : f.nom === 'fapshi' ? config.fournisseurs.fapshi.base.includes('sandbox') : f.nom === 'notchpay' ? f.test : true } : { disponible: false };
       };
       return json(res, 200, { mtn: etat('mtn'), orange: etat('orange') });
     }
@@ -137,6 +138,32 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
       const transId = String(analyser(corps).transId ?? '');
       const r = await pool.query("select id from recharges where fournisseur = 'fapshi' and ref_fournisseur = $1", [transId]);
       if (r.rowCount) await actualiserRecharge(pool, fournisseurs, r.rows[0].id, { ...config, source: 'rappel' }).catch(() => {});
+      return json(res, 200, { ok: true });
+    }
+
+    // ── Notch Pay : paiements et versements. La signature est vérifiée, et
+    //    même signé, l'événement n'est qu'un « va relire » : l'état vient
+    //    toujours de l'API de Notch Pay, jamais du corps reçu. ──
+    if (req.method === 'POST' && p === '/v1/rappels/notchpay') {
+      const secret = config.fournisseurs.notchpay?.secretWebhook;
+      if (!secret) throw new ErreurMetier('webhook_non_configure', 503);
+      const attendue = createHmac('sha256', secret).update(corps).digest('hex');
+      const recue = String(req.headers['x-notch-signature'] ?? '');
+      const ok = recue.length === attendue.length && timingSafeEqual(Buffer.from(recue), Buffer.from(attendue));
+      if (!ok) throw new ErreurMetier('signature_invalide', 401);
+      const ev = analyser(corps);
+      const ref = String(ev?.data?.reference ?? '');
+      const type = String(ev?.type ?? '');
+      if (ref && type.startsWith('payment.')) {
+        const r = await pool.query("select id from recharges where fournisseur = 'notchpay' and ref_fournisseur = $1", [ref]);
+        if (r.rowCount) await actualiserRecharge(pool, fournisseurs, r.rows[0].id, { ...config, source: 'rappel' }).catch(() => {});
+      } else if (ref && type.startsWith('transfer.')) {
+        const v = await pool.query("select id from versements where ref_notchpay = $1 and etat = 'en_cours'", [ref]);
+        if (v.rowCount) {
+          const s = await versements.statut(ref).catch(() => null);
+          if (s) await appliquerEtat(pool, v.rows[0].id, etatDeStatut(s), s);
+        }
+      }
       return json(res, 200, { ok: true });
     }
 
@@ -166,7 +193,7 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus }) {
         return res.end(page);
       }
       if (!jetonValide(req.headers.authorization, config.adminEmpreinte)) throw new ErreurMetier('non_autorise', 401);
-      const r = await routeAdmin(pool, { methode: req.method, p, url, corps: corps ? analyser(corps) : {} });
+      const r = await routeAdmin(pool, { methode: req.method, p, url, corps: corps ? analyser(corps) : {}, versements, config });
       if (!r) throw new ErreurMetier('introuvable', 404);
       return json(res, r.statut, r.corps);
     }

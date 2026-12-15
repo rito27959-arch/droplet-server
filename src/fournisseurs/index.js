@@ -16,6 +16,7 @@
 
 import { creerFapshi } from './fapshi.js';
 import { creerMtn } from './mtn.js';
+import { creerNotchPay } from './notchpay.js';
 import { creerSms } from './sms.js';
 
 function orangeDirect() {
@@ -36,6 +37,7 @@ function orangeDirect() {
 export function creerFournisseurs(config, options = {}) {
   const tous = {
     mtn: creerMtn(config.fournisseurs.mtn, { adressePublique: config.adressePublique, fetch: options.fetch }),
+    notchpay: creerNotchPay(config.fournisseurs.notchpay ?? {}, { fetch: options.fetch }),
     fapshi: creerFapshi(config.fournisseurs.fapshi, { fetch: options.fetch }),
     orange: orangeDirect(),
     sms_mtn: creerSms('mtn', config.relais?.mtn ?? { numero: '', expediteurs: [] }, config.relais?.cle),
@@ -44,8 +46,10 @@ export function creerFournisseurs(config, options = {}) {
 
   function pour(operateur) {
     // Une API d'opérateur passe avant le relais SMS quand elle est réglée.
-    if (operateur === 'mtn') return [tous.mtn, tous.fapshi, tous.sms_mtn].find((f) => f.disponible) ?? null;
-    if (operateur === 'orange') return [tous.orange, tous.fapshi, tous.sms_orange].find((f) => f.disponible) ?? null;
+    // Notch Pay, quand sa clé est réglée, passe avant Fapshi et le relais :
+    // l'argent arrive sur son solde marchand, puis sur le compte bancaire.
+    if (operateur === 'mtn') return [tous.mtn, tous.notchpay, tous.fapshi, tous.sms_mtn].find((f) => f.disponible) ?? null;
+    if (operateur === 'orange') return [tous.orange, tous.notchpay, tous.fapshi, tous.sms_orange].find((f) => f.disponible) ?? null;
     return null;
   }
 

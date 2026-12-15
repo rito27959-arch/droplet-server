@@ -18,6 +18,7 @@ import { enTransaction } from './db.js';
 import { journaliser, verifierJournal } from './journal.js';
 import { ErreurMetier, verifierRegistre } from './registre.js';
 import { apparierSms, appairerRelais, confirmerSms, listerRelais, listerSms, rejeterSms, revoquerRelais } from './relais.js';
+import { verserCreateurs } from './versements.js';
 
 const CLE = /^[a-z0-9_]{2,48}$/;
 const GENRES = ['cadre', 'style_nom', 'badge', 'theme', 'stickers', 'pack', 'pro', 'premium', 'collection'];
@@ -46,7 +47,7 @@ function verifierDonnees(d) {
 }
 
 /** Rend `{ statut, corps }`, ou `null` si la route n'existe pas. */
-export async function routeAdmin(pool, { methode, p, url, corps: b }) {
+export async function routeAdmin(pool, { methode, p, url, corps: b, versements = null, config = null }) {
   let m;
   const q = (sql, v) => pool.query(sql, v);
   const ecrire = (action, details, travail) => enTransaction(pool, async (c) => {
@@ -214,7 +215,8 @@ export async function routeAdmin(pool, { methode, p, url, corps: b }) {
   if (methode === 'GET' && p === '/admin/v1/createurs') {
     const r = await q(`select cr.*, (select count(*)::int from produits p where p.createur = cr.id and p.statut = 'publie') as publies,
                               (select count(*)::int from operations o join produits p on p.cle = o.details->>'produit'
-                                 where p.createur = cr.id and o.nature in ('achat', 'cadeau')) as ventes
+                                 where p.createur = cr.id and o.nature in ('achat', 'cadeau')) as ventes,
+                              coalesce((select solde from comptes_registre r where r.code = 'createur:' || cr.id), 0) as du
                          from createurs cr order by cr.cree_le desc`);
     return { statut: 200, corps: { createurs: r.rows } };
   }
@@ -230,6 +232,28 @@ export async function routeAdmin(pool, { methode, p, url, corps: b }) {
     const r = await ecrire('createur.statut', { id: m[1], statut: b.statut }, (c) =>
       c.query('update createurs set statut = $2 where id = $1 returning *', [m[1], b.statut]).then((x) => x.rows[0]));
     return { statut: 200, corps: r };
+  }
+  // Où verser la part d'un créateur : MoMo ou Orange Money, +2376XXXXXXXX.
+  if (methode === 'PATCH' && (m = p.match(/^\/admin\/v1\/createurs\/([a-z0-9_]+)\/versement$/))) {
+    const canal = b.canal;
+    const tel = String(b.telephone ?? '').replace(/[\s.-]/g, '');
+    if (!['cm.mtn', 'cm.orange'].includes(canal)) throw new ErreurMetier('canal_inconnu');
+    if (!/^\+2376\d{8}$/.test(tel)) throw new ErreurMetier('telephone_invalide');
+    const r = await ecrire('createur.versement', { id: m[1], canal }, (c) =>
+      // Un nouveau numéro = un nouveau destinataire Notch Pay.
+      c.query('update createurs set canal_versement = $2, telephone_versement = $3, destinataire_notchpay = null where id = $1 returning id, canal_versement',
+        [m[1], canal, tel]).then((x) => x.rows[0]));
+    if (!r) throw new ErreurMetier('createur_inconnu', 404);
+    return { statut: 200, corps: r };
+  }
+  if (methode === 'GET' && p === '/admin/v1/versements') {
+    const r = await q('select v.*, cr.nom_public from versements v join createurs cr on cr.id = v.createur order by v.cree_le desc limit 200');
+    return { statut: 200, corps: { versements: r.rows } };
+  }
+  if (methode === 'POST' && p === '/admin/v1/versements') {
+    if (!versements?.disponible) throw new ErreurMetier('notchpay_non_configure', 503);
+    const faits = await verserCreateurs(pool, versements, { minimum: config?.createurs?.minimumVersement ?? 1000n });
+    return { statut: 200, corps: { versements: faits } };
   }
   if (methode === 'GET' && p === '/admin/v1/moderation') {
     const r = await q("select * from produits where statut = 'en_revue' order by maj_le");

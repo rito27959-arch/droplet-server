@@ -52,7 +52,7 @@ export function fournisseursDe(f) {
   return { tous: { [f.nom]: f }, pour: (op) => (op === 'mtn' || op === 'orange' ? f : null), par: (n) => (n === f.nom ? f : null) };
 }
 
-export async function demarrer({ pool, fournisseur, fournisseurs = null, config: surcharges = {} }) {
+export async function demarrer({ pool, fournisseur, fournisseurs = null, config: surcharges = {}, versements = undefined }) {
   const cleDroplet = clePriveeDepuisGraine(graine());
   const cleRecus = clePriveeDepuisGraine(graine());
   const config = chargerConfig({
@@ -61,7 +61,7 @@ export async function demarrer({ pool, fournisseur, fournisseurs = null, config:
     ...surcharges,
   });
   const fs = fournisseurs ? fournisseurs(config) : fournisseursDe(fournisseur);
-  const serveur = creerApp({ pool, config, fournisseurs: fs, clePriveeRecus: cleRecus });
+  const serveur = creerApp({ pool, config, fournisseurs: fs, clePriveeRecus: cleRecus, ...(versements ? { versements } : {}) });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   const base = `http://127.0.0.1:${serveur.address().port}`;
   return { serveur, base, config, fournisseurs: fs, cleDroplet, cleRecus, cleRecusPub: clePubliqueBrute(cleRecus) };
