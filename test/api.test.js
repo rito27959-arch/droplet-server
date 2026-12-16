@@ -328,6 +328,21 @@ describe('boutique', () => {
     assert.ok(recu.fin > recu.debut);
   });
 
+  test('Documents sans filigrane : 250 DC pour 30 jours, avec un reçu daté', async () => {
+    const cat = await fetch(`${env.base}/v1/catalogue`).then((x) => x.json());
+    const p = cat.produits.find((x) => x.cle === 'sans_filigrane');
+    assert.equal(p.prix, '250');
+    assert.equal(p.jours, 30);
+    const a = await nouveau();
+    await rechargerEtConfirmer(a, 'standard'); // 500 DC
+    const r = await achat(a, 'sans_filigrane', 'filig-1-abcd');
+    assert.equal(r.statut, 200, JSON.stringify(r.corps));
+    assert.equal(await solde(a), '250');
+    const recu = lireJeton('DPR1', r.corps.droits[0].recu, env.cleRecusPub);
+    assert.equal(recu.produit, 'sans_filigrane');
+    assert.ok(recu.fin - recu.debut >= 29 * 86400);
+  });
+
   test('un abonnement acheté deux fois se prolonge (catalogue d’essai)', async () => {
     const a = await nouveau();
     await rechargerEtConfirmer(a, 'standard');

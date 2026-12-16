@@ -105,6 +105,15 @@ export const PRODUITS = [
       texte: t('Vocaux en texte, traduction sur le téléphone, mise en forme, icônes et fonds premium, stickers Éclat et badge. Pour 30 jours.', 'Voice-to-text, on-device translation, formatting, premium icons and wallpapers, Éclat stickers and badge. For 30 days.'),
       obtenu: t('30 jours, puis il s’arrête. Rien n’est prélevé sans vous : rachetez pour prolonger.', '30 days, then it stops. Nothing is charged without you: buy again to extend.') } },
 
+  // Le petit « Créé avec Droplet » en bas de chaque page des PDF faits dans
+  // Droplet disparaît pendant 30 jours. Comme Premium : pas de
+  // renouvellement automatique sans le demander. Premium le retire aussi.
+  { cle: 'sans_filigrane', categorie: 'premium', genre: 'filigrane', type: 'abonnement', jours: 30, prix: 250, ordre: 2,
+    donnees: {
+      nom: t('Documents sans filigrane', 'Documents without watermark'),
+      texte: t('Retire le petit « Créé avec Droplet » en bas de chaque page des PDF que vous créez dans Droplet. Pour 30 jours.', 'Removes the small “Made with Droplet” at the bottom of every page of the PDFs you create in Droplet. For 30 days.'),
+      obtenu: t('30 jours, puis le filigrane revient. Rien n’est prélevé sans vous : rachetez pour prolonger. Inclus dans Droplet Premium.', '30 days, then the watermark comes back. Nothing is charged without you: buy again to extend. Included in Droplet Premium.') } },
+
   // ── Collections : moins cher que les articles un par un, pour de vrai ──
   { cle: 'col_harmattan', categorie: 'collections', genre: 'collection', type: 'collection', prix: 199, ordre: 1, collection: 'harmattan',
     articles: ['theme_sable', 'cadre_sceau', 'nom_grave'],
