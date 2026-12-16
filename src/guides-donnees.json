@@ -33,6 +33,42 @@
     "fr": {
      "octets": 990987,
      "duree": 19.6
+    },
+    "en": {
+     "octets": 969232,
+     "duree": 19.6
+    },
+    "es": {
+     "octets": 962927,
+     "duree": 19.6
+    },
+    "pt": {
+     "octets": 972973,
+     "duree": 19.6
+    },
+    "de": {
+     "octets": 1008140,
+     "duree": 19.6
+    },
+    "it": {
+     "octets": 965134,
+     "duree": 19.6
+    },
+    "ru": {
+     "octets": 980126,
+     "duree": 19.6
+    },
+    "zh": {
+     "octets": 937456,
+     "duree": 19.6
+    },
+    "ar": {
+     "octets": 930251,
+     "duree": 19.6
+    },
+    "hi": {
+     "octets": 955867,
+     "duree": 19.6
     }
    }
   },
@@ -55,6 +91,42 @@
    "fichiers": {
     "fr": {
      "octets": 999007,
+     "duree": 20.4
+    },
+    "en": {
+     "octets": 973737,
+     "duree": 20.4
+    },
+    "es": {
+     "octets": 973738,
+     "duree": 20.4
+    },
+    "pt": {
+     "octets": 990744,
+     "duree": 20.4
+    },
+    "de": {
+     "octets": 995802,
+     "duree": 20.4
+    },
+    "it": {
+     "octets": 969111,
+     "duree": 20.4
+    },
+    "ru": {
+     "octets": 983322,
+     "duree": 20.4
+    },
+    "zh": {
+     "octets": 936578,
+     "duree": 20.4
+    },
+    "ar": {
+     "octets": 899942,
+     "duree": 20.4
+    },
+    "hi": {
+     "octets": 918822,
      "duree": 20.4
     }
    }
@@ -79,6 +151,42 @@
     "fr": {
      "octets": 1972389,
      "duree": 25.6
+    },
+    "en": {
+     "octets": 1999243,
+     "duree": 25.6
+    },
+    "es": {
+     "octets": 2014169,
+     "duree": 25.6
+    },
+    "pt": {
+     "octets": 1993485,
+     "duree": 25.6
+    },
+    "de": {
+     "octets": 2043511,
+     "duree": 25.6
+    },
+    "it": {
+     "octets": 1969401,
+     "duree": 25.6
+    },
+    "ru": {
+     "octets": 1985365,
+     "duree": 25.6
+    },
+    "zh": {
+     "octets": 1940516,
+     "duree": 25.6
+    },
+    "ar": {
+     "octets": 1900493,
+     "duree": 25.6
+    },
+    "hi": {
+     "octets": 1919060,
+     "duree": 25.6
     }
    }
   },
@@ -101,6 +209,42 @@
    "fichiers": {
     "fr": {
      "octets": 885319,
+     "duree": 17.1
+    },
+    "en": {
+     "octets": 861415,
+     "duree": 17.1
+    },
+    "es": {
+     "octets": 873424,
+     "duree": 17.1
+    },
+    "pt": {
+     "octets": 892658,
+     "duree": 17.1
+    },
+    "de": {
+     "octets": 897189,
+     "duree": 17.1
+    },
+    "it": {
+     "octets": 868980,
+     "duree": 17.1
+    },
+    "ru": {
+     "octets": 882164,
+     "duree": 17.1
+    },
+    "zh": {
+     "octets": 850745,
+     "duree": 17.1
+    },
+    "ar": {
+     "octets": 859341,
+     "duree": 17.1
+    },
+    "hi": {
+     "octets": 848405,
      "duree": 17.1
     }
    }
@@ -125,6 +269,42 @@
     "fr": {
      "octets": 660749,
      "duree": 13.2
+    },
+    "en": {
+     "octets": 651887,
+     "duree": 13.2
+    },
+    "es": {
+     "octets": 671669,
+     "duree": 13.2
+    },
+    "pt": {
+     "octets": 658222,
+     "duree": 13.2
+    },
+    "de": {
+     "octets": 691346,
+     "duree": 13.2
+    },
+    "it": {
+     "octets": 659001,
+     "duree": 13.2
+    },
+    "ru": {
+     "octets": 677185,
+     "duree": 13.2
+    },
+    "zh": {
+     "octets": 621739,
+     "duree": 13.2
+    },
+    "ar": {
+     "octets": 622700,
+     "duree": 13.2
+    },
+    "hi": {
+     "octets": 626268,
+     "duree": 13.2
     }
    }
   },
@@ -147,6 +327,42 @@
    "fichiers": {
     "fr": {
      "octets": 745112,
+     "duree": 13.2
+    },
+    "en": {
+     "octets": 735446,
+     "duree": 13.2
+    },
+    "es": {
+     "octets": 749251,
+     "duree": 13.2
+    },
+    "pt": {
+     "octets": 758736,
+     "duree": 13.2
+    },
+    "de": {
+     "octets": 774178,
+     "duree": 13.2
+    },
+    "it": {
+     "octets": 728675,
+     "duree": 13.2
+    },
+    "ru": {
+     "octets": 738078,
+     "duree": 13.2
+    },
+    "zh": {
+     "octets": 727701,
+     "duree": 13.2
+    },
+    "ar": {
+     "octets": 694705,
+     "duree": 13.2
+    },
+    "hi": {
+     "octets": 725696,
      "duree": 13.2
     }
    }
@@ -171,6 +387,42 @@
     "fr": {
      "octets": 613010,
      "duree": 12.5
+    },
+    "en": {
+     "octets": 619412,
+     "duree": 12.5
+    },
+    "es": {
+     "octets": 621380,
+     "duree": 12.5
+    },
+    "pt": {
+     "octets": 617002,
+     "duree": 12.5
+    },
+    "de": {
+     "octets": 632795,
+     "duree": 12.5
+    },
+    "it": {
+     "octets": 616427,
+     "duree": 12.5
+    },
+    "ru": {
+     "octets": 632519,
+     "duree": 12.5
+    },
+    "zh": {
+     "octets": 609471,
+     "duree": 12.5
+    },
+    "ar": {
+     "octets": 599601,
+     "duree": 12.5
+    },
+    "hi": {
+     "octets": 591138,
+     "duree": 12.5
     }
    }
   },
@@ -193,6 +445,42 @@
    "fichiers": {
     "fr": {
      "octets": 1139729,
+     "duree": 17.4
+    },
+    "en": {
+     "octets": 1121698,
+     "duree": 17.4
+    },
+    "es": {
+     "octets": 1141985,
+     "duree": 17.4
+    },
+    "pt": {
+     "octets": 1146225,
+     "duree": 17.4
+    },
+    "de": {
+     "octets": 1148833,
+     "duree": 17.4
+    },
+    "it": {
+     "octets": 1133866,
+     "duree": 17.4
+    },
+    "ru": {
+     "octets": 1138718,
+     "duree": 17.4
+    },
+    "zh": {
+     "octets": 1093475,
+     "duree": 17.4
+    },
+    "ar": {
+     "octets": 1094146,
+     "duree": 17.4
+    },
+    "hi": {
+     "octets": 1124820,
      "duree": 17.4
     }
    }
@@ -217,6 +505,42 @@
     "fr": {
      "octets": 954956,
      "duree": 17.8
+    },
+    "en": {
+     "octets": 928541,
+     "duree": 17.8
+    },
+    "es": {
+     "octets": 924860,
+     "duree": 17.8
+    },
+    "pt": {
+     "octets": 935251,
+     "duree": 17.8
+    },
+    "de": {
+     "octets": 959853,
+     "duree": 17.8
+    },
+    "it": {
+     "octets": 926588,
+     "duree": 17.8
+    },
+    "ru": {
+     "octets": 923548,
+     "duree": 17.8
+    },
+    "zh": {
+     "octets": 908665,
+     "duree": 17.8
+    },
+    "ar": {
+     "octets": 899270,
+     "duree": 17.8
+    },
+    "hi": {
+     "octets": 897979,
+     "duree": 17.8
     }
    }
   },
@@ -239,6 +563,42 @@
    "fichiers": {
     "fr": {
      "octets": 1285756,
+     "duree": 16.9
+    },
+    "en": {
+     "octets": 1270960,
+     "duree": 16.9
+    },
+    "es": {
+     "octets": 1276658,
+     "duree": 16.9
+    },
+    "pt": {
+     "octets": 1267243,
+     "duree": 16.9
+    },
+    "de": {
+     "octets": 1291149,
+     "duree": 16.9
+    },
+    "it": {
+     "octets": 1264749,
+     "duree": 16.9
+    },
+    "ru": {
+     "octets": 1265794,
+     "duree": 16.9
+    },
+    "zh": {
+     "octets": 1256663,
+     "duree": 16.9
+    },
+    "ar": {
+     "octets": 1242515,
+     "duree": 16.9
+    },
+    "hi": {
+     "octets": 1261056,
      "duree": 16.9
     }
    }
@@ -263,6 +623,42 @@
     "fr": {
      "octets": 821798,
      "duree": 14.7
+    },
+    "en": {
+     "octets": 788222,
+     "duree": 14.7
+    },
+    "es": {
+     "octets": 804080,
+     "duree": 14.7
+    },
+    "pt": {
+     "octets": 816822,
+     "duree": 14.7
+    },
+    "de": {
+     "octets": 805693,
+     "duree": 14.7
+    },
+    "it": {
+     "octets": 800282,
+     "duree": 14.7
+    },
+    "ru": {
+     "octets": 794965,
+     "duree": 14.7
+    },
+    "zh": {
+     "octets": 798156,
+     "duree": 14.7
+    },
+    "ar": {
+     "octets": 775698,
+     "duree": 14.7
+    },
+    "hi": {
+     "octets": 790250,
+     "duree": 14.7
     }
    }
   },
@@ -285,6 +681,42 @@
    "fichiers": {
     "fr": {
      "octets": 617788,
+     "duree": 14.2
+    },
+    "en": {
+     "octets": 617815,
+     "duree": 14.2
+    },
+    "es": {
+     "octets": 617980,
+     "duree": 14.2
+    },
+    "pt": {
+     "octets": 616659,
+     "duree": 14.2
+    },
+    "de": {
+     "octets": 621594,
+     "duree": 14.2
+    },
+    "it": {
+     "octets": 616739,
+     "duree": 14.2
+    },
+    "ru": {
+     "octets": 612700,
+     "duree": 14.2
+    },
+    "zh": {
+     "octets": 605169,
+     "duree": 14.2
+    },
+    "ar": {
+     "octets": 590941,
+     "duree": 14.2
+    },
+    "hi": {
+     "octets": 591966,
      "duree": 14.2
     }
    }
@@ -309,6 +741,42 @@
     "fr": {
      "octets": 708224,
      "duree": 11.5
+    },
+    "en": {
+     "octets": 700145,
+     "duree": 11.5
+    },
+    "es": {
+     "octets": 701438,
+     "duree": 11.5
+    },
+    "pt": {
+     "octets": 699133,
+     "duree": 11.5
+    },
+    "de": {
+     "octets": 705553,
+     "duree": 11.5
+    },
+    "it": {
+     "octets": 692116,
+     "duree": 11.5
+    },
+    "ru": {
+     "octets": 710107,
+     "duree": 11.5
+    },
+    "zh": {
+     "octets": 666854,
+     "duree": 11.5
+    },
+    "ar": {
+     "octets": 659651,
+     "duree": 11.5
+    },
+    "hi": {
+     "octets": 661208,
+     "duree": 11.5
     }
    }
   },
@@ -331,6 +799,42 @@
    "fichiers": {
     "fr": {
      "octets": 980689,
+     "duree": 18.8
+    },
+    "en": {
+     "octets": 928225,
+     "duree": 18.8
+    },
+    "es": {
+     "octets": 938199,
+     "duree": 18.8
+    },
+    "pt": {
+     "octets": 965050,
+     "duree": 18.8
+    },
+    "de": {
+     "octets": 963119,
+     "duree": 18.8
+    },
+    "it": {
+     "octets": 946426,
+     "duree": 18.8
+    },
+    "ru": {
+     "octets": 947594,
+     "duree": 18.8
+    },
+    "zh": {
+     "octets": 905243,
+     "duree": 18.8
+    },
+    "ar": {
+     "octets": 885492,
+     "duree": 18.8
+    },
+    "hi": {
+     "octets": 909651,
      "duree": 18.8
     }
    }
@@ -355,6 +859,42 @@
     "fr": {
      "octets": 889695,
      "duree": 13.5
+    },
+    "en": {
+     "octets": 848085,
+     "duree": 13.5
+    },
+    "es": {
+     "octets": 863280,
+     "duree": 13.5
+    },
+    "pt": {
+     "octets": 877457,
+     "duree": 13.5
+    },
+    "de": {
+     "octets": 915880,
+     "duree": 13.5
+    },
+    "it": {
+     "octets": 871506,
+     "duree": 13.5
+    },
+    "ru": {
+     "octets": 902013,
+     "duree": 13.5
+    },
+    "zh": {
+     "octets": 815035,
+     "duree": 13.5
+    },
+    "ar": {
+     "octets": 756917,
+     "duree": 13.5
+    },
+    "hi": {
+     "octets": 827304,
+     "duree": 13.5
     }
    }
   },
@@ -377,6 +917,42 @@
    "fichiers": {
     "fr": {
      "octets": 910866,
+     "duree": 16.1
+    },
+    "en": {
+     "octets": 879849,
+     "duree": 16.1
+    },
+    "es": {
+     "octets": 913364,
+     "duree": 16.1
+    },
+    "pt": {
+     "octets": 918364,
+     "duree": 16.1
+    },
+    "de": {
+     "octets": 917061,
+     "duree": 16.1
+    },
+    "it": {
+     "octets": 912253,
+     "duree": 16.1
+    },
+    "ru": {
+     "octets": 932510,
+     "duree": 16.1
+    },
+    "zh": {
+     "octets": 848583,
+     "duree": 16.1
+    },
+    "ar": {
+     "octets": 828363,
+     "duree": 16.1
+    },
+    "hi": {
+     "octets": 889672,
      "duree": 16.1
     }
    }
@@ -401,6 +977,42 @@
     "fr": {
      "octets": 892842,
      "duree": 17.6
+    },
+    "en": {
+     "octets": 846888,
+     "duree": 17.6
+    },
+    "es": {
+     "octets": 935677,
+     "duree": 17.6
+    },
+    "pt": {
+     "octets": 904788,
+     "duree": 17.6
+    },
+    "de": {
+     "octets": 890686,
+     "duree": 17.6
+    },
+    "it": {
+     "octets": 905289,
+     "duree": 17.6
+    },
+    "ru": {
+     "octets": 874463,
+     "duree": 17.6
+    },
+    "zh": {
+     "octets": 843625,
+     "duree": 17.6
+    },
+    "ar": {
+     "octets": 845359,
+     "duree": 17.6
+    },
+    "hi": {
+     "octets": 849617,
+     "duree": 17.6
     }
    }
   },
@@ -420,7 +1032,48 @@
     "ar": "المجموعات",
     "hi": "ग्रुप"
    },
-   "fichiers": {}
+   "fichiers": {
+    "fr": {
+     "octets": 879250,
+     "duree": 17.9
+    },
+    "en": {
+     "octets": 844840,
+     "duree": 17.9
+    },
+    "es": {
+     "octets": 863210,
+     "duree": 17.9
+    },
+    "pt": {
+     "octets": 885617,
+     "duree": 17.9
+    },
+    "de": {
+     "octets": 869433,
+     "duree": 17.9
+    },
+    "it": {
+     "octets": 870043,
+     "duree": 17.9
+    },
+    "ru": {
+     "octets": 874272,
+     "duree": 17.9
+    },
+    "zh": {
+     "octets": 818632,
+     "duree": 17.9
+    },
+    "ar": {
+     "octets": 814599,
+     "duree": 17.9
+    },
+    "hi": {
+     "octets": 804291,
+     "duree": 17.9
+    }
+   }
   },
   {
    "n": 19,
@@ -438,7 +1091,48 @@
     "ar": "الرسائل المؤقتة ورمز الأمان",
     "hi": "गायब होने वाले संदेश और सुरक्षा कोड"
    },
-   "fichiers": {}
+   "fichiers": {
+    "fr": {
+     "octets": 901311,
+     "duree": 19.6
+    },
+    "en": {
+     "octets": 901393,
+     "duree": 19.6
+    },
+    "es": {
+     "octets": 924338,
+     "duree": 19.6
+    },
+    "pt": {
+     "octets": 932956,
+     "duree": 19.6
+    },
+    "de": {
+     "octets": 924660,
+     "duree": 19.6
+    },
+    "it": {
+     "octets": 901346,
+     "duree": 19.6
+    },
+    "ru": {
+     "octets": 915031,
+     "duree": 19.6
+    },
+    "zh": {
+     "octets": 830842,
+     "duree": 19.6
+    },
+    "ar": {
+     "octets": 813593,
+     "duree": 19.6
+    },
+    "hi": {
+     "octets": 834417,
+     "duree": 19.6
+    }
+   }
   },
   {
    "n": 20,
@@ -456,7 +1150,48 @@
     "ar": "خرائط دون اتصال",
     "hi": "ऑफ़लाइन मैप"
    },
-   "fichiers": {}
+   "fichiers": {
+    "fr": {
+     "octets": 733690,
+     "duree": 16.6
+    },
+    "en": {
+     "octets": 698877,
+     "duree": 16.6
+    },
+    "es": {
+     "octets": 721496,
+     "duree": 16.6
+    },
+    "pt": {
+     "octets": 709026,
+     "duree": 16.6
+    },
+    "de": {
+     "octets": 746698,
+     "duree": 16.6
+    },
+    "it": {
+     "octets": 714728,
+     "duree": 16.6
+    },
+    "ru": {
+     "octets": 743505,
+     "duree": 16.6
+    },
+    "zh": {
+     "octets": 690113,
+     "duree": 16.6
+    },
+    "ar": {
+     "octets": 676993,
+     "duree": 16.6
+    },
+    "hi": {
+     "octets": 699123,
+     "duree": 16.6
+    }
+   }
   }
  ]
 }
