@@ -4,6 +4,7 @@
 //   GET  /sante
 //   GET  /v1/catalogue                      public
 //   GET  /v1/operateurs                     public : MTN / Orange disponibles ?
+//   GET  /v1/guides?langue=&version=        public : les vidéos Droplet Certified (version=play sans les payants)
 //   POST /v1/appareils                      signé (X-Droplet-Cle) + attestation Droplet ID
 //   DELETE /v1/compte                       signé ; { abandonnerSolde? } — supprime le compte
 //   GET  /v1/moi                            signé : compte, solde, droits actifs
@@ -29,6 +30,7 @@ import http from 'node:http';
 import { acheter, droitsActifs } from './achats.js';
 import { jetonValide, routeAdmin } from './admin.js';
 import { catalogueExpose } from './catalogue.js';
+import { manifesteGuides } from './guides.js';
 import { supprimerCompte } from './compte.js';
 import { enTransaction } from './db.js';
 import { verifierAttestation } from './jetons.js';
@@ -120,6 +122,9 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus, versement
 
     if (req.method === 'GET' && p === '/sante') return json(res, 200, { ok: true });
     if (req.method === 'GET' && p === '/v1/catalogue') return json(res, 200, await catalogueExpose(pool));
+    if (req.method === 'GET' && p === '/v1/guides') {
+      return json(res, 200, manifesteGuides({ base: config.guidesBase, langue: url.searchParams.get('langue'), version: url.searchParams.get('version') }));
+    }
     if (req.method === 'GET' && p === '/v1/operateurs') {
       const etat = (op) => {
         const f = fournisseurs.pour(op);

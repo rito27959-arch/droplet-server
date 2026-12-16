@@ -31,6 +31,9 @@ export function chargerConfig(surcharges = {}) {
     // L'adresse publique du service, pour les rappels des opérateurs.
     adressePublique: lire('ADRESSE_PUBLIQUE', ''),
 
+    // Où sont posées les vidéos des guides Droplet Certified (stockage public).
+    guidesBase: lire('GUIDES_BASE_URL', ''),
+
     // Fenêtre de validité d'une requête signée, en secondes.
     fenetreSignature: 300,
 

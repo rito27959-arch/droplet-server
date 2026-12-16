@@ -1,0 +1,462 @@
+{
+ "version": 1,
+ "intro": {
+  "fr": "Bonjour 👋 Voici de courtes vidéos pour découvrir Droplet. Touchez celle qui vous intéresse : elle ne se télécharge qu’à ce moment-là.",
+  "en": "Hello 👋 Here are short videos to discover Droplet. Tap the one you’re interested in: it only downloads then.",
+  "es": "Hola 👋 Aquí tienes vídeos cortos para descubrir Droplet. Toca el que te interese: solo se descarga en ese momento.",
+  "pt": "Olá 👋 Aqui estão vídeos curtos para descobrir o Droplet. Toque no que lhe interessa: só é descarregado nesse momento.",
+  "de": "Hallo 👋 Hier sind kurze Videos, um Droplet kennenzulernen. Tippe auf das, was dich interessiert: erst dann wird es geladen.",
+  "it": "Ciao 👋 Ecco brevi video per scoprire Droplet. Tocca quello che ti interessa: si scarica solo in quel momento.",
+  "ru": "Привет 👋 Вот короткие видео о Droplet. Нажмите на то, что вам интересно: оно загрузится только тогда.",
+  "zh": "你好 👋 这里有一些短视频，带你了解 Droplet。点开你感兴趣的那一个：只有点了才会下载。",
+  "ar": "مرحبًا 👋 إليك فيديوهات قصيرة لاكتشاف Droplet. المس ما يهمك منها: لا يُنزَّل إلا عندها.",
+  "hi": "नमस्ते 👋 Droplet को जानने के लिए ये रहे छोटे वीडियो। जो पसंद आए, उस पर टैप करें: तभी डाउनलोड होगा।"
+ },
+ "guides": [
+  {
+   "n": 1,
+   "id": "bienvenue",
+   "payant": false,
+   "titres": {
+    "fr": "Bienvenue dans Droplet",
+    "en": "Welcome to Droplet",
+    "es": "Bienvenido a Droplet",
+    "pt": "Bem-vindo ao Droplet",
+    "de": "Willkommen bei Droplet",
+    "it": "Benvenuto in Droplet",
+    "ru": "Добро пожаловать в Droplet",
+    "zh": "欢迎使用 Droplet",
+    "ar": "مرحبًا بك في Droplet",
+    "hi": "Droplet में आपका स्वागत है"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 990987,
+     "duree": 19.6
+    }
+   }
+  },
+  {
+   "n": 2,
+   "id": "mesh",
+   "payant": false,
+   "titres": {
+    "fr": "Discuter sans Internet",
+    "en": "Chat without Internet",
+    "es": "Chatear sin Internet",
+    "pt": "Conversar sem Internet",
+    "de": "Chatten ohne Internet",
+    "it": "Chattare senza Internet",
+    "ru": "Общение без интернета",
+    "zh": "无网络聊天",
+    "ar": "الدردشة دون إنترنت",
+    "hi": "बिना इंटरनेट चैट"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 999007,
+     "duree": 20.4
+    }
+   }
+  },
+  {
+   "n": 3,
+   "id": "documents",
+   "payant": true,
+   "titres": {
+    "fr": "Des documents qui ont de l’allure",
+    "en": "Documents that look great",
+    "es": "Documentos con estilo",
+    "pt": "Documentos com estilo",
+    "de": "Dokumente mit Stil",
+    "it": "Documenti con stile",
+    "ru": "Красивые документы",
+    "zh": "精美的文档",
+    "ar": "مستندات أنيقة",
+    "hi": "शानदार दस्तावेज़"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 1972389,
+     "duree": 25.6
+    }
+   }
+  },
+  {
+   "n": 4,
+   "id": "vocal",
+   "payant": false,
+   "titres": {
+    "fr": "Vocaux et vidéos rondes",
+    "en": "Voice notes and round videos",
+    "es": "Notas de voz y vídeos redondos",
+    "pt": "Mensagens de voz e vídeos redondos",
+    "de": "Sprachnachrichten und runde Videos",
+    "it": "Vocali e video rotondi",
+    "ru": "Голосовые и круглые видео",
+    "zh": "语音和圆形视频",
+    "ar": "الرسائل الصوتية والفيديوهات الدائرية",
+    "hi": "वॉइस मैसेज और गोल वीडियो"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 885319,
+     "duree": 17.1
+    }
+   }
+  },
+  {
+   "n": 5,
+   "id": "transcription",
+   "payant": true,
+   "titres": {
+    "fr": "Vocaux en texte",
+    "en": "Voice to text",
+    "es": "Notas de voz a texto",
+    "pt": "Voz em texto",
+    "de": "Sprachnachrichten als Text",
+    "it": "Vocali in testo",
+    "ru": "Голосовые в текст",
+    "zh": "语音转文字",
+    "ar": "الصوت إلى نص",
+    "hi": "वॉइस से टेक्स्ट"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 660749,
+     "duree": 13.2
+    }
+   }
+  },
+  {
+   "n": 6,
+   "id": "traduction",
+   "payant": true,
+   "titres": {
+    "fr": "Traduire un message",
+    "en": "Translate a message",
+    "es": "Traducir un mensaje",
+    "pt": "Traduzir uma mensagem",
+    "de": "Eine Nachricht übersetzen",
+    "it": "Tradurre un messaggio",
+    "ru": "Перевод сообщения",
+    "zh": "翻译消息",
+    "ar": "ترجمة رسالة",
+    "hi": "संदेश का अनुवाद"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 745112,
+     "duree": 13.2
+    }
+   }
+  },
+  {
+   "n": 7,
+   "id": "formatage",
+   "payant": true,
+   "titres": {
+    "fr": "Mettre en forme",
+    "en": "Formatting",
+    "es": "Dar formato",
+    "pt": "Formatar",
+    "de": "Formatieren",
+    "it": "Formattare",
+    "ru": "Форматирование",
+    "zh": "文字格式",
+    "ar": "التنسيق",
+    "hi": "फ़ॉर्मैटिंग"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 613010,
+     "duree": 12.5
+    }
+   }
+  },
+  {
+   "n": 8,
+   "id": "stickers",
+   "payant": true,
+   "titres": {
+    "fr": "Les stickers Éclat",
+    "en": "Éclat stickers",
+    "es": "Stickers Éclat",
+    "pt": "Stickers Éclat",
+    "de": "Éclat-Sticker",
+    "it": "Sticker Éclat",
+    "ru": "Стикеры Éclat",
+    "zh": "Éclat 贴纸",
+    "ar": "ملصقات Éclat",
+    "hi": "Éclat स्टिकर"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 1139729,
+     "duree": 17.4
+    }
+   }
+  },
+  {
+   "n": 9,
+   "id": "themes",
+   "payant": true,
+   "titres": {
+    "fr": "Les thèmes",
+    "en": "Themes",
+    "es": "Temas",
+    "pt": "Temas",
+    "de": "Designs",
+    "it": "Temi",
+    "ru": "Темы",
+    "zh": "主题",
+    "ar": "السمات",
+    "hi": "थीम"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 954956,
+     "duree": 17.8
+    }
+   }
+  },
+  {
+   "n": 10,
+   "id": "icones",
+   "payant": true,
+   "titres": {
+    "fr": "Icônes et fonds",
+    "en": "Icons and wallpapers",
+    "es": "Iconos y fondos",
+    "pt": "Ícones e fundos",
+    "de": "Icons und Hintergründe",
+    "it": "Icone e sfondi",
+    "ru": "Значки и фоны",
+    "zh": "图标和背景",
+    "ar": "الأيقونات والخلفيات",
+    "hi": "आइकन और बैकग्राउंड"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 1285756,
+     "duree": 16.9
+    }
+   }
+  },
+  {
+   "n": 11,
+   "id": "cadres",
+   "payant": true,
+   "titres": {
+    "fr": "Les cadres photo",
+    "en": "Photo frames",
+    "es": "Marcos de foto",
+    "pt": "Molduras de foto",
+    "de": "Fotorahmen",
+    "it": "Cornici foto",
+    "ru": "Рамки для фото",
+    "zh": "头像框",
+    "ar": "إطارات الصورة",
+    "hi": "फ़ोटो फ़्रेम"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 821798,
+     "duree": 14.7
+    }
+   }
+  },
+  {
+   "n": 12,
+   "id": "nom",
+   "payant": true,
+   "titres": {
+    "fr": "Nom stylé et badges",
+    "en": "Styled name and badges",
+    "es": "Nombre con estilo e insignias",
+    "pt": "Nome com estilo e emblemas",
+    "de": "Namensstil und Abzeichen",
+    "it": "Nome con stile e badge",
+    "ru": "Стиль имени и значки",
+    "zh": "名字样式和徽章",
+    "ar": "اسم مميز وشارات",
+    "hi": "नाम का स्टाइल और बैज"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 617788,
+     "duree": 14.2
+    }
+   }
+  },
+  {
+   "n": 13,
+   "id": "collections",
+   "payant": true,
+   "titres": {
+    "fr": "Les collections",
+    "en": "Collections",
+    "es": "Colecciones",
+    "pt": "Coleções",
+    "de": "Kollektionen",
+    "it": "Collezioni",
+    "ru": "Коллекции",
+    "zh": "合集",
+    "ar": "المجموعات",
+    "hi": "कलेक्शन"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 708224,
+     "duree": 11.5
+    }
+   }
+  },
+  {
+   "n": 14,
+   "id": "credits",
+   "payant": true,
+   "titres": {
+    "fr": "Recharger des crédits",
+    "en": "Top up credits",
+    "es": "Recargar créditos",
+    "pt": "Carregar créditos",
+    "de": "Guthaben aufladen",
+    "it": "Ricaricare crediti",
+    "ru": "Пополнить кредиты",
+    "zh": "充值点数",
+    "ar": "شحن الرصيد",
+    "hi": "क्रेडिट रिचार्ज करें"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 980689,
+     "duree": 18.8
+    }
+   }
+  },
+  {
+   "n": 15,
+   "id": "premium",
+   "payant": true,
+   "titres": {
+    "fr": "Droplet Premium",
+    "en": "Droplet Premium",
+    "es": "Droplet Premium",
+    "pt": "Droplet Premium",
+    "de": "Droplet Premium",
+    "it": "Droplet Premium",
+    "ru": "Droplet Premium",
+    "zh": "Droplet Premium",
+    "ar": "Droplet Premium",
+    "hi": "Droplet Premium"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 889695,
+     "duree": 13.5
+    }
+   }
+  },
+  {
+   "n": 16,
+   "id": "securite",
+   "payant": false,
+   "titres": {
+    "fr": "Sécurité et SOS",
+    "en": "Safety and SOS",
+    "es": "Seguridad y SOS",
+    "pt": "Segurança e SOS",
+    "de": "Sicherheit und SOS",
+    "it": "Sicurezza e SOS",
+    "ru": "Безопасность и SOS",
+    "zh": "安全与 SOS",
+    "ar": "الأمان وSOS",
+    "hi": "सुरक्षा और SOS"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 910866,
+     "duree": 16.1
+    }
+   }
+  },
+  {
+   "n": 17,
+   "id": "dropletid",
+   "payant": false,
+   "titres": {
+    "fr": "Droplet ID",
+    "en": "Droplet ID",
+    "es": "Droplet ID",
+    "pt": "Droplet ID",
+    "de": "Droplet ID",
+    "it": "Droplet ID",
+    "ru": "Droplet ID",
+    "zh": "Droplet ID",
+    "ar": "Droplet ID",
+    "hi": "Droplet ID"
+   },
+   "fichiers": {
+    "fr": {
+     "octets": 892842,
+     "duree": 17.6
+    }
+   }
+  },
+  {
+   "n": 18,
+   "id": "groupes",
+   "payant": false,
+   "titres": {
+    "fr": "Les groupes",
+    "en": "Groups",
+    "es": "Grupos",
+    "pt": "Grupos",
+    "de": "Gruppen",
+    "it": "Gruppi",
+    "ru": "Группы",
+    "zh": "群组",
+    "ar": "المجموعات",
+    "hi": "ग्रुप"
+   },
+   "fichiers": {}
+  },
+  {
+   "n": 19,
+   "id": "ephemeres",
+   "payant": false,
+   "titres": {
+    "fr": "Éphémères et code de sécurité",
+    "en": "Disappearing messages and safety code",
+    "es": "Mensajes temporales y código de seguridad",
+    "pt": "Mensagens temporárias e código de segurança",
+    "de": "Selbstlöschende Nachrichten und Sicherheitscode",
+    "it": "Messaggi effimeri e codice di sicurezza",
+    "ru": "Исчезающие сообщения и код безопасности",
+    "zh": "限时消息与安全码",
+    "ar": "الرسائل المؤقتة ورمز الأمان",
+    "hi": "गायब होने वाले संदेश और सुरक्षा कोड"
+   },
+   "fichiers": {}
+  },
+  {
+   "n": 20,
+   "id": "cartes",
+   "payant": false,
+   "titres": {
+    "fr": "Cartes hors ligne",
+    "en": "Offline maps",
+    "es": "Mapas sin conexión",
+    "pt": "Mapas offline",
+    "de": "Offline-Karten",
+    "it": "Mappe offline",
+    "ru": "Офлайн-карты",
+    "zh": "离线地图",
+    "ar": "خرائط دون اتصال",
+    "hi": "ऑफ़लाइन मैप"
+   },
+   "fichiers": {}
+  }
+ ]
+}
