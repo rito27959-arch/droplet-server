@@ -1,0 +1,12 @@
+{
+  "name": "droplet-relais-ia",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Relais IA de Droplet : l'Assistant en ligne sans clé à fournir, avec un quota par jour",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/relais.test.js"
+  },
+  "engines": { "node": ">=22" }
+}
