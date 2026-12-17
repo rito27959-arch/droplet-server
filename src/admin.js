@@ -19,6 +19,7 @@ import { journaliser, verifierJournal } from './journal.js';
 import { ErreurMetier, verifierRegistre } from './registre.js';
 import { apparierSms, appairerRelais, confirmerSms, listerRelais, listerSms, rejeterSms, revoquerRelais } from './relais.js';
 import { verserCreateurs } from './versements.js';
+import { deciderCandidature, listerCandidatures } from './espace_createur.js';
 
 const CLE = /^[a-z0-9_]{2,48}$/;
 const GENRES = ['cadre', 'style_nom', 'badge', 'theme', 'stickers', 'pack', 'pro', 'premium', 'collection'];
@@ -254,6 +255,18 @@ export async function routeAdmin(pool, { methode, p, url, corps: b, versements =
     if (!versements?.disponible) throw new ErreurMetier('notchpay_non_configure', 503);
     const faits = await verserCreateurs(pool, versements, { minimum: config?.createurs?.minimumVersement ?? 1000n });
     return { statut: 200, corps: { versements: faits } };
+  }
+  if (methode === 'GET' && p === '/admin/v1/candidatures') {
+    const c = await pool.connect();
+    try {
+      return { statut: 200, corps: { candidatures: await listerCandidatures(c) } };
+    } finally {
+      c.release();
+    }
+  }
+  if (methode === 'POST' && (m = p.match(/^\/admin\/v1\/candidatures\/([A-Za-z0-9_.:-]+)$/))) {
+    const r = await ecrire(`candidature.${b.decision}`, { compte: m[1] }, (c) => deciderCandidature(c, m[1], b));
+    return { statut: 200, corps: r };
   }
   if (methode === 'GET' && p === '/admin/v1/moderation') {
     const r = await q("select * from produits where statut = 'en_revue' order by maj_le");

@@ -362,3 +362,17 @@ create index if not exists versements_createur on versements (createur, cree_le 
 -- ne versent pas deux fois.
 create unique index if not exists versements_un_en_cours on versements (createur) where etat = 'en_cours';
 
+
+-- ── L'ESPACE CRÉATEUR ─────────────────────────────────────────────────
+-- Une personne demande à devenir créatrice depuis l'app ; l'équipe accepte
+-- (le créateur est alors créé, lié à son compte) ou refuse avec un motif.
+create table if not exists candidatures_createurs (
+  compte        text primary key references comptes(id),
+  nom_public    text not null,
+  presentation  text not null default '',
+  statut        text not null default 'en_attente' check (statut in ('en_attente', 'acceptee', 'refusee')),
+  motif         text,
+  createur      text references createurs(id),
+  cree_le       timestamptz not null default now(),
+  maj_le        timestamptz not null default now()
+);

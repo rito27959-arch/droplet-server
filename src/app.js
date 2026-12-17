@@ -41,6 +41,7 @@ import { etatRenouvellements, reglerRenouvellement } from './renouvellement.js';
 import { assurerCompteRegistre, codePortefeuille, ErreurMetier, historique, solde } from './registre.js';
 import { verifierRequete } from './signature.js';
 import { appliquerEtat, clientVersements, etatDeStatut } from './versements.js';
+import { candidater, etatCreateur, proposerProduit, reglerVersement } from './espace_createur.js';
 
 const TAILLE_MAX = 16 * 1024;
 
@@ -285,6 +286,25 @@ export function creerApp({ pool, config, fournisseurs, clePriveeRecus, versement
           return { ...a, solde: await solde(c, compte) };
         }));
       return json(res, r.statut, r.corps);
+    }
+
+    // ── L'espace créateur (voir espace_createur.js) ──
+    if (req.method === 'GET' && p === '/v1/createur') {
+      const c = await pool.connect();
+      try {
+        return json(res, 200, await etatCreateur(c, compte));
+      } finally {
+        c.release();
+      }
+    }
+    if (req.method === 'POST' && p === '/v1/createur/candidature') {
+      return json(res, 201, await enTransaction(pool, (c) => candidater(c, compte, analyser(corps))));
+    }
+    if (req.method === 'POST' && p === '/v1/createur/produits') {
+      return json(res, 201, await enTransaction(pool, (c) => proposerProduit(c, compte, analyser(corps))));
+    }
+    if (req.method === 'PUT' && p === '/v1/createur/versement') {
+      return json(res, 200, await enTransaction(pool, (c) => reglerVersement(c, compte, analyser(corps))));
     }
 
     throw new ErreurMetier('introuvable', 404);
